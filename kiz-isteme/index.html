@@ -7,7 +7,7 @@
 <meta name="description" content="Composez votre plateau de chocolats pour la demande en mariage turque (kız isteme), le söz ou le nişan. Atelier interactif, message en lettres chocolat, tulle, roses et livraison.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Great+Vibes&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Shrikhand&family=Great+Vibes&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{
   --ivory:#FBF6F1; --cream:#F6EDE4; --blush:#F4DCD8; --rose:#E7A9B0; --rose-deep:#C26877;
@@ -45,7 +45,7 @@ h2 em,h1 em{font-style:italic;color:var(--rose-deep)}
 .nav-inner{pointer-events:auto;width:min(1220px,94vw);display:flex;align-items:center;justify-content:space-between;padding:.6rem .7rem .6rem 1.3rem;border-radius:999px;background:rgba(251,246,241,.72);backdrop-filter:blur(16px) saturate(1.4);border:1px solid rgba(255,255,255,.8);box-shadow:0 10px 40px -20px rgba(110,50,50,.35)}
 .logo{display:flex;align-items:baseline;gap:.45rem;text-decoration:none}
 .logo b{font-family:var(--script);font-size:1.9rem;font-weight:400;color:var(--cocoa);line-height:1}
-.logo span{font-size:.62rem;letter-spacing:.3em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.logo span{font-size:.8rem;letter-spacing:0;color:var(--muted);font-weight:700}
 .nav-links{display:flex;gap:1.6rem;font-size:.88rem;font-weight:600}
 .nav-links a{text-decoration:none;opacity:.75;transition:opacity .2s}
 .nav-links a:hover{opacity:1}
@@ -317,6 +317,148 @@ footer{background:#2a150f;color:#D9C2B6;padding:4.5rem 0 2rem;margin-top:5rem}
 .reveal.in{opacity:1;transform:none}
 .fly{position:fixed;z-index:300;width:60px;height:60px;pointer-events:none;transition:all .8s cubic-bezier(.5,-0.3,.7,1)}
 @media print{body *{visibility:hidden}.modal-card,.modal-card *{visibility:visible}.modal-card{position:absolute;inset:0;max-height:none;box-shadow:none}.m-foot,.x{display:none}}
+
+/* VOICE: tendre, festif, sucré — une fête de famille turque, pas un magazine
+   IDEA: le plateau de la demande lui-même, posé sur son pied, qui tourne comme sur la table du salon
+   PICTURE: un plateau 3D doré (three.js) qui suit le défilement + un titre écrit en carrés de chocolat
+   COLOUR and TYPE: framboise #E0507F dominant, prune #3B0F24, or #E8BE5E ; Shrikhand + Manrope + Great Vibes (logo)
+   LAYOUT: 4 scènes plein écran sur scène framboise, puis l'atelier et la boutique sur fond blush */
+:root{--ivory:#FFF5F3;--cream:#FCE6E8;--cocoa:#3B0F24;--cocoa-2:#7A2E4C;--rose-deep:#D9467A;--muted:#8E6476;--serif:'Shrikhand',Georgia,serif;
+  --u:min(100vw/1440,100vh/900);--stage:#E0507F;--vig:#BF3768;--plum:#3B0F24;--disp:'Shrikhand',Georgia,serif}
+@media (max-width:820px),(max-aspect-ratio:4/5){:root{--u:min(100vw/390,100vh/844)}}
+h1,h2,h3{font-weight:400;letter-spacing:0}
+h2{font-size:clamp(2rem,4vw,3.2rem);line-height:1.08}
+h2 em,h1 em{font-style:normal;color:inherit}
+.eyebrow{text-transform:none;letter-spacing:0;font-size:.95rem;font-weight:700}
+.label{text-transform:none;letter-spacing:0;font-size:.82rem}
+.pane h4{font-weight:400}
+.tradition{background:var(--plum)}
+html.lenis,html.lenis body{height:auto}.lenis.lenis-smooth{scroll-behavior:auto!important}.lenis.lenis-smooth [data-lenis-prevent]{overscroll-behavior:contain}.lenis.lenis-stopped{overflow:hidden}
+.nav{transform:translateY(-160%);transition:transform .5s cubic-bezier(.22,1,.36,1)}
+.nav.show{transform:none}
+
+#gl{position:fixed;inset:0;width:100vw;height:100vh;z-index:6;pointer-events:none}
+.sec{position:relative;height:100vh;min-height:620px;padding:0;color:#fff;
+  background:radial-gradient(var(--gs) at var(--gp),rgba(255,170,198,.95) 0%,rgba(246,128,166,.55) 30%,transparent 70%),linear-gradient(90deg,var(--vig) 0%,transparent 24%,transparent 76%,var(--vig) 100%),var(--stage)}
+#hero{--gs:48% 60%;--gp:50% 46%;overflow:hidden}
+#s2{--gs:44% 62%;--gp:70% 58%}
+#s3{--gs:44% 60%;--gp:28% 48%}
+#s4{--gs:44% 62%;--gp:70% 55%;overflow:hidden}
+#s4::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:calc(36*var(--u));z-index:4;
+  background:radial-gradient(circle at 50% 100%,var(--ivory) calc(36*var(--u)),transparent calc(36*var(--u) + 1px)) 0 0/calc(72*var(--u)) 100% repeat-x}
+#hero.pre{opacity:0;filter:blur(24px)}
+
+.snav{position:absolute;top:calc(40*var(--u));left:0;right:0;height:calc(50*var(--u));padding:0 calc(56*var(--u));display:flex;justify-content:space-between;align-items:center;z-index:8}
+.slogo{position:relative;font-family:var(--script);font-size:calc(50*var(--u));line-height:1;color:#fff;text-decoration:none;padding-bottom:calc(6*var(--u))}
+.slogo svg{position:absolute;left:4%;width:96%;height:calc(14*var(--u));bottom:calc(-8*var(--u))}
+.spills{position:absolute;left:50%;transform:translateX(-50%);display:flex;gap:calc(10*var(--u))}
+.pill{height:calc(50*var(--u));padding:0 calc(24*var(--u));border-radius:999px;display:inline-flex;align-items:center;justify-content:center;font-family:var(--disp);font-size:calc(19*var(--u));text-decoration:none;white-space:nowrap;transition:transform .5s cubic-bezier(.22,1,.36,1),background .35s,color .35s}
+.pill:hover{transform:scale(1.04)}
+.pill.w{background:#fff;color:var(--plum)}.pill.k{background:var(--plum);color:#fff}
+.sright{display:flex;gap:calc(10*var(--u));align-items:center}
+.pill.shop{font-family:var(--sans);font-weight:800;font-size:calc(16*var(--u))}
+.bag{position:relative;width:calc(50*var(--u));height:calc(50*var(--u));border-radius:50%;background:var(--plum);display:grid;place-items:center}
+.bag svg{width:46%;height:46%}
+.bag b{position:absolute;top:calc(-8*var(--u));right:calc(-8*var(--u));width:calc(24*var(--u));height:calc(24*var(--u));border-radius:50%;background:#240814;border:2px solid var(--stage);color:#fff;font-size:calc(12*var(--u));font-weight:800;display:grid;place-items:center}
+
+.tiles{position:absolute;left:calc(40*var(--u));bottom:24vh;margin:0;z-index:7;display:grid;gap:calc(6*var(--u));transform-origin:left bottom;transform:rotate(-90deg) translateY(100%)}
+.trow{display:flex;gap:calc(4*var(--u))}
+.tile{width:calc(48*var(--u));height:calc(48*var(--u));border-radius:calc(7*var(--u));display:grid;place-items:center;color:#FFF6EC;font:800 calc(29*var(--u))/1 var(--sans);
+  background:radial-gradient(circle at 30% 25%,#6b392b,#2a130c 75%);box-shadow:inset 0 2px 0 rgba(255,255,255,.14),inset 0 -3px 0 rgba(0,0,0,.4),0 calc(10*var(--u)) calc(14*var(--u)) rgba(90,10,40,.35);
+  opacity:0;transform:scale(.4) rotate(-8deg);transition:opacity .4s,transform .55s cubic-bezier(.34,1.56,.64,1);transition-delay:calc(.4s + var(--i)*.045s)}
+.tile.sp{background:linear-gradient(135deg,#B07448,#6E3F22)}
+.tile:hover{transform:scale(1.08) rotate(-3deg)!important;transition-delay:0s}
+
+.fc{position:absolute;z-index:7;filter:drop-shadow(0 calc(16*var(--u)) calc(18*var(--u)) rgba(90,10,40,.35));pointer-events:none}
+.fc .pop{width:100%;height:100%;opacity:0;transform:scale(.6);transition:opacity .4s .7s,transform .55s cubic-bezier(.34,1.56,.64,1) .7s}
+.fc svg{width:100%;height:100%;display:block}
+.fc1{left:22.5%;top:15.5%;width:calc(130*var(--u));height:calc(130*var(--u));transform:rotate(-8deg)}
+.fc2{left:69.2%;top:21%;width:calc(120*var(--u));height:calc(120*var(--u));transform:rotate(14deg)}
+.fc3{left:74.5%;top:44%;width:calc(104*var(--u));height:calc(104*var(--u));transform:rotate(-6deg)}
+.fc4{left:21%;top:60%;width:calc(118*var(--u));height:calc(118*var(--u));transform:rotate(-24deg)}
+
+.ring{position:absolute;left:50%;top:70.5%;width:calc(900*var(--u));height:calc(130*var(--u));transform:translate(-50%,-50%);z-index:5;pointer-events:none}
+.handle{position:absolute;left:50%;top:76%;width:calc(34*var(--u));height:calc(34*var(--u));transform:translate(-50%,-50%);border-radius:50%;background:var(--plum);display:grid;place-items:center;z-index:9;cursor:grab;touch-action:none}
+.handle svg{width:56%;height:56%}
+.thumbs{position:absolute;left:calc(48*var(--u));top:78%;display:flex;gap:calc(12*var(--u));z-index:7}
+.th{width:calc(80*var(--u));height:calc(80*var(--u));border-radius:calc(16*var(--u));border:calc(3*var(--u)) solid transparent;background:#FBE3E8 center/cover;transition:border-color .35s}
+.th[data-rose=blanc]{background-color:#F4F0EA}
+.th.on{border-color:#fff}
+.tagline{position:absolute;left:calc(48*var(--u));top:88%;width:calc(360*var(--u));font-size:calc(16*var(--u));line-height:1.35;z-index:7}
+.hprice{position:absolute;left:49.5%;top:85.5%;transform:translate(-50%,calc(-50% + 40*var(--u)));font-family:var(--disp);font-size:calc(72*var(--u));line-height:1;z-index:7;white-space:nowrap;opacity:0;transition:opacity .5s 1.15s,transform .5s cubic-bezier(.22,1,.36,1) 1.15s}
+.hstep{position:absolute;left:49.8%;top:94.2%;transform:translate(-50%,calc(-50% + 40*var(--u)));display:flex;gap:calc(6*var(--u));z-index:7;opacity:0;transition:opacity .5s 1.25s,transform .5s cubic-bezier(.22,1,.36,1) 1.25s}
+.hstep button,.hstep span{width:calc(46*var(--u));height:calc(46*var(--u));border-radius:50%;background:var(--plum);color:#fff;font:700 calc(20*var(--u))/1 var(--sans);display:grid;place-items:center}
+.harrows{position:absolute;right:calc(100*var(--u));top:75.5%;transform:translateY(-50%);display:flex;gap:calc(12*var(--u));z-index:7}
+.harrows button{width:calc(66*var(--u));height:calc(66*var(--u));border-radius:50%;border:calc(2*var(--u)) solid rgba(255,255,255,.85);color:#fff;display:grid;place-items:center;transition:transform .5s cubic-bezier(.22,1,.36,1)}
+.harrows button.f{background:#fff;color:var(--plum);border-color:#fff}
+.harrows button:hover{transform:scale(1.06)}
+.harrows svg{width:40%;height:40%}
+.hchips{position:absolute;right:calc(52*var(--u));top:84%;transform:translateY(-50%);display:flex;gap:calc(8*var(--u));z-index:7}
+.hchips button{height:calc(44*var(--u));padding:0 calc(18*var(--u));border-radius:999px;border:calc(1.5*var(--u)) solid rgba(255,255,255,.85);color:#fff;font:700 calc(16*var(--u))/1 var(--sans);transition:background .35s,color .35s,border-color .35s}
+.hchips button.on{background:var(--plum);border-color:var(--plum)}
+.hcta{position:absolute;right:calc(80*var(--u));top:93%;transform:translateY(-50%);height:calc(64*var(--u));padding:0 calc(34*var(--u));font-size:calc(26*var(--u));z-index:7}
+.hcta:hover{transform:translateY(-50%) scale(1.04)}
+.hui{opacity:0;transition:opacity .45s ease-out .35s}
+body.go .hui{opacity:1}
+body.go .fc .pop{opacity:1;transform:none}
+body.go .tile{opacity:1;transform:none}
+body.go .hprice{opacity:1;transform:translate(-50%,-50%)}
+body.go .hstep{opacity:1;transform:translate(-50%,-50%)}
+
+.ribbon{position:absolute;top:calc(-30*var(--u));left:0;width:100%;height:calc(260*var(--u));z-index:4;pointer-events:none;overflow:visible}
+.wave{position:absolute;bottom:calc(-150*var(--u));left:0;width:100%;height:calc(300*var(--u));z-index:4;pointer-events:none}
+.scopy{position:absolute;left:calc(56*var(--u));top:54%;transform:translateY(-50%);width:calc(520*var(--u));z-index:7}
+.scopy h2{font-family:var(--disp);font-size:calc(66*var(--u));line-height:1.02;margin-bottom:calc(26*var(--u))}
+.scopy p{font-size:calc(19*var(--u));line-height:1.42;max-width:calc(430*var(--u));margin-bottom:calc(34*var(--u));opacity:.94}
+.scopy .pill{height:calc(58*var(--u));padding:0 calc(32*var(--u));font-size:calc(22*var(--u))}
+#s3 .scopy{left:56.5%;top:47%;width:calc(600*var(--u))}
+#s4 .scopy{top:55%}
+.rv>*{opacity:0;transform:translateY(calc(26*var(--u)));filter:blur(8px);transition:opacity 1s cubic-bezier(.22,1,.36,1),transform 1s cubic-bezier(.22,1,.36,1),filter 1s cubic-bezier(.22,1,.36,1)}
+.rv>*:nth-child(2){transition-delay:.12s}.rv>*:nth-child(3){transition-delay:.24s}
+.rv.in>*{opacity:1;transform:none;filter:none}
+
+@media (max-width:820px),(max-aspect-ratio:4/5){
+  .sec{min-height:560px}
+  .snav{top:calc(18*var(--u));height:calc(36*var(--u));padding:0 calc(16*var(--u))}
+  .slogo{font-size:calc(24*var(--u))}
+  .spills{display:none}
+  .pill{height:calc(30*var(--u));padding:0 calc(10*var(--u));font-size:calc(11.5*var(--u))}
+  .pill.shop{font-size:calc(10.5*var(--u))}
+  .bag{width:calc(30*var(--u));height:calc(30*var(--u))}
+  .bag b{width:calc(17*var(--u));height:calc(17*var(--u));font-size:calc(9*var(--u));top:calc(-5*var(--u));right:calc(-5*var(--u))}
+  .tiles{left:calc(14*var(--u));bottom:38vh;gap:calc(4*var(--u))}
+  .trow{gap:calc(3*var(--u))}
+  .tile{width:calc(30*var(--u));height:calc(30*var(--u));font-size:calc(18*var(--u));border-radius:calc(5*var(--u))}
+  .fc1{left:38%;top:12.5%;width:calc(64*var(--u));height:calc(64*var(--u))}
+  .fc2{left:79%;top:15%;width:calc(60*var(--u));height:calc(60*var(--u))}
+  .fc3{left:80%;top:41%;width:calc(54*var(--u));height:calc(54*var(--u))}
+  .fc4{left:31%;top:44%;width:calc(60*var(--u));height:calc(60*var(--u))}
+  .ring{left:62%;top:50.5%;width:calc(250*var(--u));height:calc(56*var(--u))}
+  .handle{left:62%;top:54%;width:calc(28*var(--u));height:calc(28*var(--u))}
+  .hprice{left:60%;top:60.5%;font-size:calc(40*var(--u))}
+  .hstep{left:60%;top:67%}
+  .hstep button,.hstep span{width:calc(34*var(--u));height:calc(34*var(--u));font-size:calc(15*var(--u))}
+  .thumbs{left:calc(16*var(--u));top:74%;gap:calc(8*var(--u))}
+  .th{width:calc(50*var(--u));height:calc(50*var(--u));border-radius:calc(11*var(--u))}
+  .tagline{left:calc(16*var(--u));top:82.5%;width:calc(175*var(--u));font-size:calc(12*var(--u))}
+  .harrows{right:calc(16*var(--u));top:74%;gap:calc(8*var(--u))}
+  .harrows button{width:calc(44*var(--u));height:calc(44*var(--u))}
+  .hchips{right:calc(16*var(--u));top:82%;gap:calc(5*var(--u))}
+  .hchips button{height:calc(30*var(--u));padding:0 calc(10*var(--u));font-size:calc(11.5*var(--u))}
+  .hcta{right:calc(16*var(--u));top:91.5%;height:calc(46*var(--u));padding:0 calc(24*var(--u));font-size:calc(18*var(--u))}
+  .ribbon{top:calc(-8*var(--u));height:calc(80*var(--u))}
+  .wave{bottom:calc(-50*var(--u));height:calc(100*var(--u))}
+  .scopy,#s3 .scopy,#s4 .scopy{left:calc(22*var(--u));right:calc(22*var(--u));width:auto;transform:none;top:calc(110*var(--u))}
+  #s3 .scopy{top:calc(120*var(--u))}#s4 .scopy{top:calc(140*var(--u))}
+  .scopy h2{font-size:calc(40*var(--u))}
+  .scopy p{font-size:calc(14.5*var(--u));max-width:none}
+  .scopy .pill{height:calc(46*var(--u));font-size:calc(17*var(--u))}
+}
+@media (prefers-reduced-motion:reduce){
+  #hero.pre{opacity:1;filter:none}
+  .hui,.fc .pop,.tile,.rv>*{opacity:1!important;transform:none!important;filter:none!important;transition:none!important}
+  .hprice,.hstep{opacity:1!important;transform:translate(-50%,-50%)!important;transition:none!important}
+}
 </style>
 </head>
 <body>
@@ -355,38 +497,46 @@ footer{background:#2a150f;color:#D9C2B6;padding:4.5rem 0 2rem;margin-top:5rem}
   </div>
 </nav>
 
-<header class="hero" id="top">
-  <div class="wrap hero-grid">
-    <div class="reveal">
-      <span class="eyebrow">Kız İsteme · Söz · Nişan</span>
-      <h1>Le plateau qui dit <span class="script">« oui »</span> avant vous.</h1>
-      <p class="lead">Composez, chocolat par chocolat, le plateau que vous porterez chez sa famille. Message en lettres de chocolat, tulle, rubans, roses et initiales dorées — préparé à la main, livré le jour J.</p>
-      <div class="hero-cta">
-        <a href="#atelier" class="btn btn-primary">Créer mon plateau ✦</a>
-        <a href="#collections" class="btn btn-ghost">Voir les collections</a>
-      </div>
-      <div class="hero-badges">
-        <div><b>8</b>chocolats artisanaux</div>
-        <div><b>4</b>formes de plateau</div>
-        <div><b>J-4</b>commande minimum</div>
-      </div>
-    </div>
-    <div class="hero-stage reveal">
-      <div class="halo"></div>
-      <svg id="heroSvg" viewBox="0 -20 520 560"></svg>
-      <div class="float-card a"><span class="dot" style="background:radial-gradient(circle at 35% 30%,#FFF6C4,#E7C05A 45%,#8a6218)"></span><div><b>Bouchées dorées</b>noisette &amp; feuille d'or</div></div>
-      <div class="float-card b"><span class="dot" style="background:#9E1B32"></span><div><b>Roses éternelles</b>au cœur du plateau</div></div>
-      <span class="hero-hint">Survolez pour déballer le tulle ✨</span>
-    </div>
+<canvas id="gl" aria-hidden="true"></canvas>
+<main id="story">
+<section class="sec pre" id="hero">
+  <div class="snav hui">
+    <a href="#hero" class="slogo">Tatlı Söz<svg viewBox="0 0 200 14" preserveAspectRatio="none"><path d="M3 10 C55 4 125 1 197 7 C135 6 72 8 8 13 Z" fill="#fff"/></svg></a>
+    <div class="spills"><a class="pill w" href="#atelier">L'Atelier</a><a class="pill k" href="#collections">Collections</a></div>
+    <div class="sright"><a class="pill w shop" href="#atelier">Commander</a><button class="bag" id="openCart2" aria-label="Ouvrir le panier"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 8h13l-1.2 12H6.7z"/><path d="M9 8V7a3 3 0 0 1 6 0v1"/></svg><b id="cartCount2">0</b></button></div>
   </div>
-</header>
-
-<div class="marquee"><div class="marquee-track" id="marquee"></div></div>
+  <h1 class="tiles" id="tiles" aria-label="Dites-le en chocolat"></h1>
+  <div class="fc fc1"><div class="pop" data-c="dore"></div></div>
+  <div class="fc fc2"><div class="pop" data-c="ruby"></div></div>
+  <div class="fc fc3"><div class="pop" data-c="lokum"></div></div>
+  <div class="fc fc4"><div class="pop" data-c="pistache"></div></div>
+  <svg class="ring hui" viewBox="0 0 900 130" preserveAspectRatio="none"><ellipse cx="450" cy="65" rx="447" ry="62" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg>
+  <button class="handle hui" id="handle" aria-label="Glisser pour faire tourner le plateau"><svg viewBox="0 0 20 20"><path d="M7.5 5.5 3 10l4.5 4.5zM12.5 5.5 17 10l-4.5 4.5z" fill="#fff"/></svg></button>
+  <div class="thumbs hui"><button class="th on" data-rose="rouge" aria-label="Roses rouges"></button><button class="th" data-rose="blanc" aria-label="Roses blanches"></button></div>
+  <p class="tagline hui">Roses rouges ou blanches, or, argent ou bois : touchez, le plateau change sous vos yeux.</p>
+  <div class="hprice" id="hprice">—</div>
+  <div class="hstep"><button id="hm" aria-label="Un plateau de moins">−</button><span id="hq">1</span><button id="hp" aria-label="Un plateau de plus">+</button></div>
+  <div class="harrows hui"><button id="arL" aria-label="Quart de tour vers la gauche"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button><button id="arR" class="f" aria-label="Quart de tour vers la droite"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button></div>
+  <div class="hchips hui"><button data-m="miroir" class="on">Doré</button><button data-m="argent">Argent</button><button data-m="bois">Bois</button></div>
+  <a class="pill k hcta hui" href="#atelier" id="hcta">Composer</a>
+</section>
+<section class="sec" id="s2">
+  <svg class="ribbon" viewBox="0 0 1440 260" preserveAspectRatio="none"><path id="rbPath" d="M-260 92 C 150 18, 430 226, 790 178 S 1290 32, 1700 88" stroke="#FFF1E8" stroke-width="150" fill="none"/><text dy="27" font-family="Shrikhand, Georgia, serif" font-size="74" fill="#D9467A"><textPath href="#rbPath" id="rbText">Kız İsteme · Söz · Nişan · Tatlı Söz — Kız İsteme · Söz · Nişan · Tatlı Söz — Kız İsteme · Söz · Nişan · Tatlı Söz — Kız İsteme · Söz · Nişan · Tatlı Söz — Kız İsteme · Söz · Nişan · Tatlı Söz — </textPath></text></svg>
+  <div class="scopy rv"><h2>Chaque chocolat, posé à la main.</h2><p>Bouchées dorées, carrés au caramel, perles blanches, roses éternelles : chaque plateau est garni pièce par pièce, la veille de votre demande. Jamais à l'avance, jamais en série.</p><a class="pill k" href="#atelier">Composer le mien</a></div>
+</section>
+<section class="sec" id="s3">
+  <div class="scopy rv"><h2>Une promesse qui se partage.</h2><p>Le jour de la kız isteme, le plateau passe de main en main. Il doit être beau quand la porte s'ouvre, et plus beau encore quand on soulève le tulle.</p><a class="pill k" href="#collections">Voir les collections</a></div>
+  <svg class="wave" viewBox="0 0 1440 300" preserveAspectRatio="none"><path d="M-80 170 C 160 50, 360 60, 590 130 S 1000 240, 1200 160 S 1430 50, 1540 96" stroke="#FFF1E8" stroke-width="128" stroke-linecap="round" fill="none"/></svg>
+</section>
+<section class="sec" id="s4">
+  <div class="scopy rv"><h2>Fait pour être vu. Puis dévoré.</h2><p>Miroir doré, roses éternelles, initiales gravées : le plateau reste dans la famille de la mariée bien après le dernier chocolat.</p><a class="pill k" href="#atelier">Ouvrir l'atelier</a></div>
+</section>
+</main>
 
 <section id="how">
   <div class="wrap">
     <div class="sec-head reveal">
-      <div><span class="eyebrow">Comment ça marche</span><h2>Quatre gestes, <em>une promesse</em>.</h2></div>
+      <div><span class="eyebrow">Comment ça marche</span><h2>Quatre gestes, une promesse.</h2></div>
       <p class="lead">Pas besoin d'être pâtissière : l'atelier vous guide, vous voyez votre plateau en direct, nous le fabriquons à l'identique.</p>
     </div>
     <div class="steps">
@@ -402,7 +552,7 @@ footer{background:#2a150f;color:#D9C2B6;padding:4.5rem 0 2rem;margin-top:5rem}
 <section id="atelier">
   <div class="wrap">
     <div class="sec-head reveal">
-      <div><span class="eyebrow">L'Atelier interactif</span><h2>Composez votre plateau, <em>en direct</em>.</h2></div>
+      <div><span class="eyebrow">L'Atelier interactif</span><h2>Composez votre plateau, en direct.</h2></div>
       <p class="lead">Cliquez ou glissez sur le plateau pour poser vos chocolats. Tout ce que vous voyez sera reproduit à la main.</p>
     </div>
 
@@ -501,7 +651,7 @@ footer{background:#2a150f;color:#D9C2B6;padding:4.5rem 0 2rem;margin-top:5rem}
 <section id="collections">
   <div class="wrap">
     <div class="sec-head reveal">
-      <div><span class="eyebrow">Collections</span><h2>Trois ensembles <em>signature</em>.</h2></div>
+      <div><span class="eyebrow">Collections</span><h2>Trois ensembles signature.</h2></div>
       <p class="lead">Pressée ? Partez d'une création maison et personnalisez-la en un clic dans l'atelier.</p>
     </div>
     <div class="packs" id="packs"></div>
@@ -512,7 +662,7 @@ footer{background:#2a150f;color:#D9C2B6;padding:4.5rem 0 2rem;margin-top:5rem}
 <section id="idees" style="padding-top:2rem">
   <div class="wrap">
     <div class="sec-head reveal">
-      <div><span class="eyebrow">Ce qu'on ne trouve nulle part ailleurs</span><h2>Des idées <em>qui font parler</em> la famille.</h2></div>
+      <div><span class="eyebrow">Ce qu'on ne trouve nulle part ailleurs</span><h2>Des idées qui font parler la famille.</h2></div>
     </div>
     <div class="ideas">
       <div class="idea reveal"><span class="new">EXCLUSIF</span><div class="em">✍️</div><h3>Le message en lettres de chocolat, grammaire comprise</h3><p>Tapez les prénoms : l'atelier accorde automatiquement les suffixes turcs (Tuğba'<b>yı</b>, Aydın'<b>a</b>, Elif'<b>i</b>, Emre'<b>ye</b>…). Plus d'erreur gênante devant la belle-famille.</p></div>
@@ -529,7 +679,7 @@ footer{background:#2a150f;color:#D9C2B6;padding:4.5rem 0 2rem;margin-top:5rem}
 <section id="tradition" class="tradition">
   <div class="wrap">
     <span class="eyebrow">Pour celles et ceux qui découvrent</span>
-    <h2 style="margin-top:1rem">La <em style="color:var(--rose)">Kız İsteme</em>, en quatre temps.</h2>
+    <h2 style="margin-top:1rem">La Kız İsteme, en quatre temps.</h2>
     <p class="lead" style="margin-top:1rem">La demande en mariage turque : la famille du jeune homme rend visite à celle de la jeune femme pour demander sa main. On n'y vient jamais les mains vides.</p>
     <div class="timeline">
       <div class="tl"><div class="tr">Hoş geldiniz</div><h3>L'arrivée</h3><p>La famille du garçon arrive avec les fleurs et le plateau de chocolats, offert à la famille de la jeune femme.</p></div>
@@ -544,7 +694,7 @@ footer{background:#2a150f;color:#D9C2B6;padding:4.5rem 0 2rem;margin-top:5rem}
 <section id="realisations">
   <div class="wrap">
     <div class="sec-head reveal">
-      <div><span class="eyebrow">Inspirations</span><h2>Des tables <em>qui ont dit oui</em>.</h2></div>
+      <div><span class="eyebrow">Inspirations</span><h2>Des tables qui ont dit oui.</h2></div>
       <p class="lead">Une photo vous plaît ? Cliquez « Recréer » : l'atelier se règle sur le même style.</p>
     </div>
     <div class="gallery" id="gallery"></div>
@@ -554,7 +704,7 @@ footer{background:#2a150f;color:#D9C2B6;padding:4.5rem 0 2rem;margin-top:5rem}
 <!-- FAQ -->
 <section id="faq" style="padding-top:2rem">
   <div class="wrap">
-    <div class="sec-head reveal" style="justify-content:center;text-align:center"><div><span class="eyebrow">Questions fréquentes</span><h2>Tout ce qu'on <em>nous demande</em>.</h2></div></div>
+    <div class="sec-head reveal" style="justify-content:center;text-align:center"><div><span class="eyebrow">Questions fréquentes</span><h2>Tout ce qu'on nous demande.</h2></div></div>
     <div class="faq">
       <details><summary>Combien de temps à l'avance dois-je commander ?</summary><p>Au minimum 4 jours avant l'événement, idéalement 2 semaines en période de mariages (mai à septembre). Le calendrier de commande bloque automatiquement les dates trop proches.</p></details>
       <details><summary>Les chocolats sont-ils halal ?</summary><p>Oui : sans alcool, sans gélatine animale, sans arôme d'origine douteuse. La liste des ingrédients et des allergènes de chaque chocolat est fournie avec la commande.</p></details>
@@ -582,7 +732,7 @@ footer{background:#2a150f;color:#D9C2B6;padding:4.5rem 0 2rem;margin-top:5rem}
 <div class="scrim" id="scrim"></div>
 <aside class="drawer" id="drawer">
   <div class="drawer-head"><h3>Votre panier</h3><button class="x" data-close>×</button></div>
-  <div class="drawer-body" id="cartBody"></div>
+  <div class="drawer-body" id="cartBody" data-lenis-prevent></div>
   <div class="drawer-foot">
     <div class="sum-row" style="margin-bottom:1rem"><span>Sous-total</span><b id="cartTotal" style="font-family:var(--serif);font-size:1.8rem">0 €</b></div>
     <button class="btn btn-primary" style="width:100%;justify-content:center" id="checkoutBtn">Passer commande →</button>
@@ -591,7 +741,7 @@ footer{background:#2a150f;color:#D9C2B6;padding:4.5rem 0 2rem;margin-top:5rem}
 
 <!-- CHECKOUT MODAL -->
 <div class="modal" id="modal">
-  <div class="modal-card">
+  <div class="modal-card" data-lenis-prevent>
     <div class="m-head"><div><span class="eyebrow">Commande</span><h3 id="mTitle">Le grand jour</h3></div><button class="x" data-close>×</button></div>
     <div class="stepper" id="stepper"><div></div><div></div><div></div><div></div></div>
     <div class="stepper-l"><span>Événement</span><span>Coordonnées</span><span>Paiement</span><span>Confirmation</span></div>
@@ -661,6 +811,7 @@ footer{background:#2a150f;color:#D9C2B6;padding:4.5rem 0 2rem;margin-top:5rem}
 <div class="lightbox" id="lightbox"><img alt=""></div>
 <div class="toast" id="toast"></div>
 
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
 <script>
 /* ============ CONFIG ============ */
 const WHATSAPP_NUMBER = ''; // ex: '33612345678' — vide = l'utilisateur choisit le contact
@@ -668,6 +819,17 @@ const MIN_DAYS = 4;
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const NS = 'http://www.w3.org/2000/svg';
 const eur = n => n.toLocaleString('fr-FR',{style:'currency',currency:'EUR'});
+
+/* ============ SMOOTH SCROLL ============ */
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let lenis = null;
+try { if (!RM && window.Lenis) lenis = new Lenis({duration:1.15, easing:t=>Math.min(1, 1.001 - Math.pow(2, -10*t)), smoothWheel:true}); } catch(e) {}
+function go(sel){ const t = typeof sel==='string' ? document.querySelector(sel) : sel; if (!t) return; if (lenis) lenis.scrollTo(t, {duration:1.6}); else t.scrollIntoView({behavior: RM ? 'auto' : 'smooth'}); }
+document.addEventListener('click', e=>{
+  const a = e.target.closest('a[href^="#"]'); if (!a) return;
+  const h = a.getAttribute('href'); const t = h.length < 2 ? document.querySelector('#hero') : document.querySelector(h);
+  if (!t) return; e.preventDefault(); go(t);
+});
 function el(tag, a = {}, parent){ const e = document.createElementNS(NS, tag); for (const k in a) e.setAttribute(k, a[k]); if (parent) parent.appendChild(e); return e; }
 
 const CHOCS = {
@@ -1023,7 +1185,7 @@ stage.addEventListener('pointerleave', ()=>tray.style.transform='');
 // tabs
 function goTab(t){ $$('.tab').forEach(b=>b.classList.toggle('on', b.dataset.t==t)); $$('.pane').forEach(p=>p.classList.toggle('on', p.dataset.p==t)); if (t==4 && !S.wrapped){ S.wrapped=true; refresh(); } }
 $$('.tab').forEach(b=>b.onclick=()=>goTab(b.dataset.t));
-$$('[data-next]').forEach(b=>b.onclick=()=>{ goTab(b.dataset.next); if (innerWidth<980) $('.panel').scrollIntoView({behavior:'smooth'}); });
+$$('[data-next]').forEach(b=>b.onclick=()=>{ goTab(b.dataset.next); if (innerWidth<980) go('.panel'); });
 
 // message
 const msgText=$('#msgText');
@@ -1070,11 +1232,9 @@ $('#shareBtn').onclick=async()=>{
   const {qty,...rest}=S; const url = location.href.split('#')[0]+'#p='+enc(rest);
   try{ if (navigator.share) await navigator.share({title:'Notre plateau Tatlı Söz',text:'Regarde le plateau que j\'ai composé 💕',url}); else { await navigator.clipboard.writeText(url); toast('🔗 Lien copié — envoyez-le à la famille !'); } }catch(e){ try{ await navigator.clipboard.writeText(url); toast('🔗 Lien copié'); }catch(_){ prompt('Copiez ce lien :', url); } }
 };
-function loadHash(){ const m=location.hash.match(/#p=(.+)/); if(!m) return; try{ S={...JSON.parse(JSON.stringify(DEFAULT)),...dec(m[1]),qty:1}; msgText.value=S.msg; $('#bride').value=S.bride; $('#groom').value=S.groom; $('#initials').value=S.initials; refresh(); setTimeout(()=>$('#atelier').scrollIntoView(),300); toast('💌 Création partagée chargée'); }catch(e){} }
+function loadHash(){ const m=location.hash.match(/#p=(.+)/); if(!m) return; try{ S={...JSON.parse(JSON.stringify(DEFAULT)),...dec(m[1]),qty:1}; msgText.value=S.msg; $('#bride').value=S.bride; $('#groom').value=S.groom; $('#initials').value=S.initials; refresh(); setTimeout(()=>go('#atelier'),300); toast('💌 Création partagée chargée'); }catch(e){} }
 
 /* ============ HERO + PACKS + GALLERY ============ */
-const heroState = {...DEFAULT, material:'miroir', pattern:'anneaux', flowers:'centre', fcolor:'rouge', initials:'E & O', wrapped:true, tulle:'ivoire', ribbon:'champagne'};
-renderTray($('#heroSvg'), heroState);
 
 const PACKS = [
   {name:'Kız İsteme Classique', tag:'Le plus choisi', star:false, desc:'Le festonné bois chocolat avec la phrase rituelle en lettres de chocolat. Indémodable.', items:['Plateau festonné L · 143 pièces','Message « Allah\'ın emri ile… »','Tulle ivoire, ruban champagne','Plaque d\'initiales'],
@@ -1091,7 +1251,7 @@ PACKS.forEach(p=>{
   const d=document.createElement('div'); d.className='pack reveal'+(p.star?' star':'');
   d.innerHTML=`<div class="vis"><svg viewBox="0 -20 520 560"></svg></div><h3>${p.name}</h3><div><span class="tag">${p.tag}</span></div><p>${p.desc}</p><ul>${p.items.map(i=>`<li>${i}</li>`).join('')}</ul><div class="pack-foot"><b>${eur(price)}</b><button class="btn ${p.star?'btn-rose':'btn-primary'}">Personnaliser</button></div>`;
   renderTray(d.querySelector('svg'), st);
-  d.querySelector('button').onclick=()=>{ snapshot(); S={...JSON.parse(JSON.stringify(st)), qty:1, wrapped:true}; msgText.value=S.msg; refresh(); goTab(0); $('#atelier').scrollIntoView({behavior:'smooth'}); toast('« '+p.name+' » chargé dans l\'atelier'); };
+  d.querySelector('button').onclick=()=>{ snapshot(); S={...JSON.parse(JSON.stringify(st)), qty:1, wrapped:true}; msgText.value=S.msg; refresh(); goTab(0); go('#atelier'); toast('« '+p.name+' » chargé dans l\'atelier'); };
   $('#packs').appendChild(d);
 });
 
@@ -1106,7 +1266,7 @@ GAL.forEach(g=>{
   const f=document.createElement('figure'); f.className='g-item reveal';
   f.innerHTML=`<img src="${g.src}" alt="${g.cap}" loading="lazy"><figcaption><span>${g.cap}</span><button>Recréer ✦</button></figcaption>`;
   f.querySelector('img').onclick=()=>{ $('#lightbox img').src=g.src; $('#lightbox').classList.add('on'); };
-  f.querySelector('button').onclick=()=>{ snapshot(); S={...JSON.parse(JSON.stringify(DEFAULT)), ...g.st, extras:g.st.extras||{}, wrapped:true, qty:1}; S.msg=MSG_PRESETS['Kız isteme'](S.bride,S.groom); msgText.value=S.msg; relayout(); refresh(); $('#atelier').scrollIntoView({behavior:'smooth'}); toast('Style recréé — à vous de jouer !'); };
+  f.querySelector('button').onclick=()=>{ snapshot(); S={...JSON.parse(JSON.stringify(DEFAULT)), ...g.st, extras:g.st.extras||{}, wrapped:true, qty:1}; S.msg=MSG_PRESETS['Kız isteme'](S.bride,S.groom); msgText.value=S.msg; relayout(); refresh(); go('#atelier'); toast('Style recréé — à vous de jouer !'); };
   $('#gallery').appendChild(f);
 });
 $('#lightbox').onclick=()=>$('#lightbox').classList.remove('on');
@@ -1116,7 +1276,7 @@ let cart = JSON.parse(localStorage.getItem('ts_cart')||'[]');
 const saveCart = ()=>{ localStorage.setItem('ts_cart', JSON.stringify(cart)); renderCart(); };
 function describe(st){ return `${SHAPES[st.shape].name} ${SIZES[st.size].name.toLowerCase()} · ${MATS[st.material].name}${st.msgOn?' · message':''}${st.flowers!=='aucune'?' · roses '+FCOLORS[st.fcolor].name.toLowerCase():''}`; }
 function renderCart(){
-  $('#cartCount').textContent = cart.reduce((a,i)=>a+i.st.qty,0);
+  $('#cartCount').textContent = $('#cartCount2').textContent = cart.reduce((a,i)=>a+i.st.qty,0);
   const body=$('#cartBody');
   if (!cart.length){ body.innerHTML=`<div class="empty"><div class="script">Panier vide</div><p>Votre plateau vous attend dans l'atelier.</p><br><a href="#atelier" class="btn btn-primary" data-close>Créer mon plateau</a></div>`; $('#checkoutBtn').disabled=true; }
   else {
@@ -1127,7 +1287,7 @@ function renderCart(){
       renderTray(d.querySelector('svg'), {...it.st, wrapped:false});
       d.querySelector('[data-a=del]').onclick=()=>{ cart.splice(k,1); saveCart(); };
       d.querySelector('[data-a=dup]').onclick=()=>{ cart.splice(k+1,0,JSON.parse(JSON.stringify(it))); saveCart(); };
-      d.querySelector('[data-a=edit]').onclick=()=>{ S=JSON.parse(JSON.stringify(it.st)); msgText.value=S.msg; cart.splice(k,1); saveCart(); closeAll(); refresh(); $('#atelier').scrollIntoView({behavior:'smooth'}); };
+      d.querySelector('[data-a=edit]').onclick=()=>{ S=JSON.parse(JSON.stringify(it.st)); msgText.value=S.msg; cart.splice(k,1); saveCart(); closeAll(); refresh(); go('#atelier'); };
       body.appendChild(d);
     });
     $('#checkoutBtn').disabled=false;
@@ -1146,8 +1306,8 @@ $('#addCart').onclick=()=>{
   requestAnimationFrame(()=>requestAnimationFrame(()=>{ f.style.left=(t.left+t.width/2-30)+'px'; f.style.top=(t.top-10)+'px'; f.style.transform='scale(.35)'; f.style.opacity='.4'; }));
   setTimeout(()=>{ f.remove(); openDrawer(); }, 820);
 };
-function openDrawer(){ $('#drawer').classList.add('on'); $('#scrim').classList.add('on'); }
-function closeAll(){ $('#drawer').classList.remove('on'); $('#modal').classList.remove('on'); $('#scrim').classList.remove('on'); }
+function openDrawer(){ $('#drawer').classList.add('on'); $('#scrim').classList.add('on'); lenis&&lenis.stop(); }
+function closeAll(){ $('#drawer').classList.remove('on'); $('#modal').classList.remove('on'); $('#scrim').classList.remove('on'); lenis&&lenis.start(); }
 $('#openCart').onclick=openDrawer;
 $('#scrim').onclick=closeAll;
 $$('[data-close]').forEach(b=>b.addEventListener('click',closeAll));
@@ -1188,16 +1348,195 @@ function confirmOrder(){
 function toast(m){ const t=$('#toast'); t.textContent=m; t.classList.add('on'); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove('on'),2600); }
 function confetti(){ for(let i=0;i<40;i++){ const p=document.createElement('span'); p.className='petal'; p.style.cssText=`left:${Math.random()*100}vw;z-index:250;animation-duration:${2+Math.random()*2.5}s;--dx:${(Math.random()-.5)*300}px;background:${['#F7C6CD','#E7C05A','#fff','#C26877'][i%4]}`; document.body.appendChild(p); setTimeout(()=>p.remove(),5000); } }
 // hero petals
-const hero=$('.hero'); for(let i=0;i<16;i++){ const p=document.createElement('span'); p.className='petal'; p.style.cssText=`left:${Math.random()*100}%;animation-duration:${9+Math.random()*10}s;animation-delay:${-Math.random()*15}s;--dx:${(Math.random()-.3)*200}px;transform:scale(${.6+Math.random()*.8})`; hero.appendChild(p); }
-// marquee
-const mq=['Allah\'ın emri ile','Plateaux faits main','Söz kesildi','Chocolats halal','Tulle & satin','Nişan','Livraison le jour J','Hayırlı olsun']; $('#marquee').innerHTML=[...mq,...mq].map(t=>`<span>${t}</span>`).join('');
 // reveal
 const io=new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); } }),{threshold:.12});
 $$('.reveal').forEach(e=>io.observe(e));
 $('#yr').textContent=new Date().getFullYear();
 $('#waFoot').href='https://wa.me/'+WHATSAPP_NUMBER;
 
+
+/* ============ STORY (hero 3D, ruban, intro) ============ */
+let ti = 0;
+$('#tiles').innerHTML = ['DITES-LE','EN CHOCOLAT'].map(l=>`<span class="trow">${[...l].map(ch=>`<span class="tile${ch===' '?' sp':''}" style="--i:${ti++}">${ch===' '?'':ch}</span>`).join('')}</span>`).join('');
+$$('.fc .pop').forEach(p=>{ const v = document.createElementNS(NS,'svg'); v.setAttribute('viewBox','0 0 100 100'); drawChoc(v, p.dataset.c, 50, 50, 100); p.appendChild(v); });
+
+const H = {qty:1, material:'miroir', fcolor:'rouge'};
+function heroCfg(){
+  const st = {...JSON.parse(JSON.stringify(DEFAULT)), shape:'rond', size:'M', material:H.material, pattern:'anneaux', flowers:'centre', fcolor:H.fcolor, plaque:true, wrapped:true, extras:{}};
+  st.cells = fillPattern(st); st.msg = MSG_PRESETS['Kız isteme'](st.bride, st.groom); return st;
+}
+function heroRefresh(){
+  $('#hprice').textContent = eur(priceOf(heroCfg()).unit * H.qty);
+  $('#hq').textContent = H.qty;
+  $$('.hchips button').forEach(b=>b.classList.toggle('on', b.dataset.m===H.material));
+  $$('.th').forEach(b=>b.classList.toggle('on', b.dataset.rose===H.fcolor));
+}
+$('#hm').onclick = ()=>{ H.qty = Math.max(1, H.qty-1); heroRefresh(); };
+$('#hp').onclick = ()=>{ H.qty = Math.min(9, H.qty+1); heroRefresh(); };
+$$('.hchips button').forEach(b=>b.onclick=()=>{ H.material = b.dataset.m; window.tray3d && tray3d.setMat(H.material); heroRefresh(); });
+$$('.th').forEach(b=>b.onclick=()=>{ H.fcolor = b.dataset.rose; window.tray3d && tray3d.setRose(H.fcolor); heroRefresh(); });
+$('#arL').onclick = ()=>window.tray3d && tray3d.nudge(-1);
+$('#arR').onclick = ()=>window.tray3d && tray3d.nudge(1);
+$('#openCart2').onclick = openDrawer;
+$('#hcta').addEventListener('click', e=>{ e.preventDefault(); e.stopPropagation(); snapshot(); S = {...heroCfg(), qty:H.qty}; msgText.value = S.msg; refresh(); goTab(0); go('#atelier'); toast('Votre plateau vous attend dans l\'atelier ✦'); });
+heroRefresh();
+
+let introDone = false;
+window.startIntro = function(){
+  if (introDone) return; introDone = true;
+  window.introT0 = RM ? -1 : performance.now();
+  const h = $('#hero');
+  if (!RM && h.animate) h.animate([{opacity:0, filter:'blur(24px)'}, {opacity:1, filter:'blur(0px)'}], {duration:480, easing:'ease-out'});
+  h.classList.remove('pre'); document.body.classList.add('go');
+};
+setTimeout(()=>window.startIntro(), 4000);
+if (RM) window.startIntro();
+
+const rvo = new IntersectionObserver(es=>es.forEach(e=>{ if (e.isIntersecting){ e.target.classList.add('in'); rvo.unobserve(e.target); } }), {threshold:.45});
+$$('.rv').forEach(e=>rvo.observe(e));
+
+const rbText = $('#rbText'), navEl = $('.nav'), story = $('#story');
+let rbLen = 0, rbOff = 0, lastT = performance.now();
+(document.fonts ? document.fonts.ready : Promise.resolve()).then(()=>{ rbLen = rbText.parentNode.getComputedTextLength() / 5; });
+function frame(now){
+  requestAnimationFrame(frame);
+  const dt = Math.min(.05, (now - lastT) / 1000); lastT = now;
+  if (lenis) lenis.raf(now);
+  if (rbLen && !RM){ rbOff = (rbOff - 70*dt) % rbLen; rbText.setAttribute('startOffset', rbOff.toFixed(1)); }
+  navEl.classList.toggle('show', scrollY > story.offsetHeight - 120);
+}
+requestAnimationFrame(frame);
+
 refresh(); renderCart(); loadHash();
+</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
+import {mergeGeometries, mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
+{
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const canvas = document.getElementById('gl');
+const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true, powerPreference:'high-performance'});
+function tone(r){ r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.1; }
+tone(renderer);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight, false);
+const scene = new THREE.Scene();
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+function lights(sc){ const k = new THREE.DirectionalLight(0xffffff, 1.3); k.position.set(2,4,5); const r = new THREE.DirectionalLight(0xFFC2D6, 1); r.position.set(-3,1.5,-2); sc.add(k, r); }
+lights(scene);
+const camera = new THREE.PerspectiveCamera(28, innerWidth/innerHeight, .1, 100); camera.position.set(0,0,10);
+const place = new THREE.Group(), spin = new THREE.Group(), tray = new THREE.Group();
+place.add(spin); spin.add(tray); scene.add(place);
+
+/* --- le plateau festonné sur pied --- */
+const R = 2, T = .175, D = 2*(R + .14);
+const MATS = {miroir:{color:0xE8BE5E, metalness:1, roughness:.22}, argent:{color:0xDCDDE4, metalness:1, roughness:.18}, bois:{color:0x6A3B26, metalness:0, roughness:.5}};
+const trayMat = new THREE.MeshStandardMaterial({...MATS.miroir, envMapIntensity:1.3});
+const shape = new THREE.Shape(); const N = 416, SC = 26;
+for (let i=0;i<N;i++){ const a = i/N*Math.PI*2, r = R + .1*Math.pow(Math.abs(Math.cos(a*SC/2)), .5); const x = Math.cos(a)*r, y = Math.sin(a)*r; if (i) shape.lineTo(x,y); else shape.moveTo(x,y); }
+const baseG = new THREE.ExtrudeGeometry(shape, {depth:.12, bevelEnabled:true, bevelThickness:.04, bevelSize:.04, bevelSegments:3, curveSegments:1});
+baseG.rotateX(-Math.PI/2);
+tray.add(new THREE.Mesh(baseG, trayMat));
+const lip = new THREE.Mesh(new THREE.TorusGeometry(R - .06, .05, 12, 180), trayMat); lip.rotation.x = Math.PI/2; lip.position.y = .17; tray.add(lip);
+const bed = new THREE.Mesh(new THREE.CylinderGeometry(R - .12, R - .12, .02, 128), new THREE.MeshStandardMaterial({color:0xFBEEDC, metalness:.35, roughness:.18, envMapIntensity:1.6}));
+bed.position.y = .165; tray.add(bed);
+const ped = new THREE.Mesh(new THREE.CylinderGeometry(.5, .8, .55, 64), trayMat); ped.position.y = -.31; tray.add(ped);
+const foot = new THREE.Mesh(new THREE.CylinderGeometry(.92, .95, .08, 64), trayMat); foot.position.y = -.6; tray.add(foot);
+
+/* --- les chocolats (instanciés) --- */
+const dm = new THREE.Object3D();
+function inst(geo, mat, list){ const m = new THREE.InstancedMesh(geo, mat, list.length); list.forEach((p,i)=>{ dm.position.set(p.x, p.y, p.z); dm.rotation.set(0, p.ry||0, 0); dm.scale.setScalar(p.s||1); dm.updateMatrix(); m.setMatrixAt(i, dm.matrix); }); tray.add(m); return m; }
+const ring = (r, n, y, o=0)=>Array.from({length:n}, (_,i)=>{ const a = i/n*Math.PI*2 + o; return {x:Math.cos(a)*r, y, z:Math.sin(a)*r, ry:-a}; });
+let foil = new THREE.IcosahedronGeometry(.15, 3); foil.deleteAttribute('normal'); foil.deleteAttribute('uv'); foil = mergeVertices(foil);
+{ const p = foil.attributes.position, v = new THREE.Vector3(); for (let i=0;i<p.count;i++){ v.fromBufferAttribute(p,i); const n = Math.sin(v.x*91.3 + v.y*47.1) * Math.cos(v.z*73.7 - v.x*19.9); v.multiplyScalar(1 + n*.05); p.setXYZ(i, v.x, v.y, v.z); } foil.computeVertexNormals(); }
+const foilMat = new THREE.MeshStandardMaterial({color:0xE2B44C, metalness:1, roughness:.3, flatShading:true, envMapIntensity:1.4});
+const cupMat = new THREE.MeshStandardMaterial({color:0x4B2A17, roughness:.75, side:THREE.DoubleSide});
+const gold = [...ring(.86, 12, T + .15), ...ring(1.6, 24, T + .15, .13)];
+inst(foil, foilMat, gold);
+inst(new THREE.CylinderGeometry(.18, .13, .1, 22, 1, true), cupMat, gold.map(p=>({...p, y:T + .05})));
+const r2 = ring(1.24, 20, T + .06, .15);
+const sq = new RoundedBoxGeometry(.24, .11, .24, 3, .035);
+inst(sq, new THREE.MeshStandardMaterial({color:0x8A4E2B, roughness:.42}), r2.filter((_,i)=>i%4===0));
+inst(sq, new THREE.MeshStandardMaterial({color:0x3A1D12, roughness:.32}), r2.filter((_,i)=>i%4===2));
+inst(new THREE.SphereGeometry(.03, 12, 8), foilMat, r2.filter((_,i)=>i%4===2).map(p=>({...p, y:T + .125})));
+inst(new THREE.SphereGeometry(.12, 24, 16), new THREE.MeshStandardMaterial({color:0xF8F1E8, roughness:.45}), r2.filter((_,i)=>i%2===1).map(p=>({...p, y:T + .1})));
+
+/* --- roses éternelles au centre --- */
+function roseGeo(){ const parts = []; for (let L=0; L<4; L++){ const n = 3 + L*2, r = .07 + L*.034; for (let p=0; p<n; p++){ const g = new THREE.SphereGeometry(r, 12, 8, 0, Math.PI*1.1, 0, Math.PI*(.42 + L*.06)); g.rotateX(L*.16); g.rotateY(p/n*Math.PI*2 + L*.9); g.translate(0, -L*.02, 0); parts.push(g); } } return mergeGeometries(parts); }
+const ROSES = {rouge:0x9E1B32, blanc:0xF4EEE6};
+const roseMat = new THREE.MeshStandardMaterial({color:ROSES.rouge, roughness:.55, side:THREE.DoubleSide});
+inst(roseGeo(), roseMat, [{x:0, y:T + .03, z:0, s:1.5}, ...ring(.4, 6, T + .03).map(p=>({...p, s:1.15, ry:p.ry*3}))]);
+const leafG = new THREE.SphereGeometry(1, 16, 8); leafG.scale(.2, .03, .08);
+inst(leafG, new THREE.MeshStandardMaterial({color:0x5E7D45, roughness:.6}), ring(.62, 7, T + .03, .2).map(p=>({...p, ry:p.ry + Math.PI/2})));
+
+let nudge = 0, speed = 0, drag = false;
+window.tray3d = {
+  setMat(k){ const m = MATS[k]; trayMat.color.setHex(m.color); trayMat.metalness = m.metalness; trayMat.roughness = m.roughness; },
+  setRose(k){ roseMat.color.setHex(ROSES[k] ?? ROSES.rouge); },
+  nudge(d){ nudge += d*Math.PI/2; }
+};
+
+/* --- vignettes rendues depuis le modèle --- */
+function thumb(rose){
+  const r = new THREE.WebGLRenderer({antialias:true, preserveDrawingBuffer:true}); r.setSize(160, 160); tone(r);
+  const sc = new THREE.Scene(); sc.background = new THREE.Color(rose === 'blanc' ? 0xF4F0EA : 0xFBE3E8);
+  sc.environment = new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(), .04).texture; lights(sc);
+  const c = tray.clone(); c.rotation.y = -.6; sc.add(c);
+  const cam = new THREE.PerspectiveCamera(30, 1, .1, 50); cam.position.set(0, 5.2, 7.2); cam.lookAt(0, -.15, 0);
+  window.tray3d.setRose(rose); r.render(sc, cam);
+  const url = r.domElement.toDataURL('image/png'); r.dispose(); r.forceContextLoss(); return url;
+}
+try { document.querySelectorAll('.th').forEach(b=>{ b.style.backgroundImage = `url(${thumb(b.dataset.rose)})`; }); } catch(e) {}
+window.tray3d.setRose('rouge');
+
+/* --- poses par section (x, y, diamètre en fraction de l'écran, roulis, tangage) --- */
+const P  = [{x:.5, y:.47, h:.6, roll:6, pitch:36}, {x:.72, y:.56, h:.82, roll:12, pitch:26}, {x:.28, y:.52, h:.72, roll:-8, pitch:52}, {x:.7, y:.56, h:.74, roll:16, pitch:14}];
+const PS = [{x:.6, y:.34, h:.27}, {x:.55, y:.74, h:.36}, {x:.45, y:.73, h:.34}, {x:.55, y:.76, h:.36}];
+const secs = ['hero','s2','s3','s4'].map(id=>document.getElementById(id));
+const cl = v=>Math.max(0, Math.min(1, v)), eio = t=>t<.5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3)/2, eo = t=>1 - Math.pow(1 - t, 3);
+const deg = THREE.MathUtils.degToRad, TARGET = 2*Math.PI/7;
+spin.rotation.y = -1.5;
+const cur = {}; let last = performance.now(), hidden = false;
+
+const hd = document.getElementById('handle'); let px = 0;
+hd.addEventListener('pointerdown', e=>{ drag = true; px = e.clientX; hd.setPointerCapture(e.pointerId); hd.style.cursor = 'grabbing'; });
+hd.addEventListener('pointermove', e=>{ if (!drag) return; const dx = e.clientX - px; px = e.clientX; spin.rotation.y += dx*.012; speed = dx*.012*60; });
+const endDrag = ()=>{ drag = false; hd.style.cursor = ''; };
+hd.addEventListener('pointerup', endDrag); hd.addEventListener('pointercancel', endDrag);
+addEventListener('resize', ()=>{ renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix(); });
+
+function loop(now){
+  requestAnimationFrame(loop);
+  const dt = Math.min(.05, (now - last)/1000); last = now;
+  const sm = innerWidth < 820 || innerWidth/innerHeight < .8;
+  const A = P.map((p,i)=>sm ? {...p, ...PS[i]} : p);
+  const tops = secs.map(e=>e.offsetTop), y = scrollY;
+  let i = 0; while (i < 2 && y >= tops[i+1]) i++;
+  const u = cl((y - tops[i]) / (tops[i+1] - tops[i])), k = eio(cl((u - .04)/.68));
+  const t = {}; for (const key in A[0]) t[key] = A[i][key] + (A[i+1][key] - A[i][key])*k;
+  if (y > tops[3]) t.y -= (y - tops[3]) / innerHeight;
+  const f = cur.x === undefined ? 1 : 1 - Math.exp(-dt*7.5);
+  for (const key in t) cur[key] = cur[key] === undefined ? t[key] : cur[key] + (t[key] - cur[key])*f;
+  let off = 2; const t0 = window.introT0;
+  if (t0 !== undefined){ if (t0 < 0) off = 0; else { const s = (now - t0)/1000; off = s < .3 ? .95 : s < 1.05 ? (1 - eo((s - .3)/.75))*.95 : 0; } }
+  if (!drag) speed = RM ? 0 : speed + (TARGET - speed)*(1 - Math.exp(-dt*2.2));
+  spin.rotation.y += speed*dt;
+  const st = nudge*(1 - Math.exp(-dt*6)); spin.rotation.y += st; nudge -= st;
+  const Y = cur.y + off;
+  if (Y > 1.9 || Y < -1){ if (!hidden){ renderer.clear(); hidden = true; } return; }
+  hidden = false;
+  const vh = 2*Math.tan(deg(camera.fov/2))*10, vw = vh*camera.aspect;
+  place.position.set((cur.x - .5)*vw, -(Y - .5)*vh, 0);
+  place.scale.setScalar(cur.h*vh/D);
+  place.rotation.set(deg(cur.pitch), 0, deg(cur.roll));
+  renderer.render(scene, camera);
+}
+requestAnimationFrame(loop);
+window.startIntro && window.startIntro();
+}
 </script>
 </body>
 </html>
