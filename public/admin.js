@@ -130,7 +130,8 @@ function openSession(id) {
         <button class="btn btn-primary btn-block" type="submit">Enregistrer</button>
       </form>
     </details>` : ''}
-    <button class="btn btn-ghost btn-block" style="margin-top:14px;color:var(--danger)" data-del-slot="${s.id}" data-count="${n}">${ic('trash')} Supprimer ce cours</button>
+    <button class="btn btn-ghost btn-block" style="margin-top:14px" data-log-class="${s.id}" data-label="${esc(s.title)} · ${esc(fmt.day.format(d))} ${esc(fmt.time.format(d))}">Historique de ce cours</button>
+    <button class="btn btn-ghost btn-block" style="margin-top:4px;color:var(--danger)" data-del-slot="${s.id}" data-count="${n}">${ic('trash')} Supprimer ce cours</button>
     <button class="btn btn-ghost btn-block" data-close style="margin-top:4px">Fermer</button>`;
   $('#sessionSheet').showModal();
 }
@@ -145,6 +146,13 @@ $('#grid').addEventListener('click', (e) => {
 $('#sessionSheet').addEventListener('click', async (e) => {
   const slot = e.target.closest('[data-del-slot]');
   const booking = e.target.closest('[data-del-booking]');
+  const logBtn = e.target.closest('[data-log-class]');
+  if (logBtn) {
+    $('#sessionSheet').close();
+    logClass = { id: logBtn.dataset.logClass, label: logBtn.dataset.label };
+    showTab('historique');
+    return;
+  }
   try {
     if (slot) {
       const n = Number(slot.dataset.count);
@@ -677,13 +685,68 @@ $('#pwdForm').addEventListener('submit', async (e) => {
   } catch (err) { $('#pwdError').textContent = err.message; }
 });
 
-const loaders = { agenda: loadAgenda, prestations: loadServices, finances: loadFinance, clients: loadReport, studio: loadStudioSettings };
+// ---------- Historique (journal activity_log) ----------
+let logRows = [];
+let logClass = null;  // filtre « Historique de ce cours » : { id, label }
+const LOG_BAD = new Set(['cours_supprime', 'reservation_supprimee_avec_cours', 'reservation_annulee', 'reservation_refusee',
+  'annulation_refusee', 'annulation_tardive', 'email_echec', 'email_non_envoye', 'suppression_bloquee', 'semaine_videe', 'connexion_refusee']);
+const WHO = { cliente: 'Cliente', studio: 'Studio', systeme: 'Automatique', 'supabase (manuel)': 'Supabase (manuel)' };
+
+async function loadLog(more = false) {
+  const f = $('#logFilter');
+  const params = new URLSearchParams();
+  if (f.q.value.trim()) params.set('q', f.q.value.trim());
+  if (f.type.value) params.set('type', f.type.value);
+  if (logClass) params.set('class_id', logClass.id);
+  if (more && logRows.length) params.set('before', logRows[logRows.length - 1].id);
+  const rows = await adminApi(`/api/admin/log?${params}`);
+  logRows = more ? logRows.concat(rows) : rows;
+  $('#logMore').hidden = rows.length < 100;
+  $('#logScope').hidden = !logClass;
+  if (logClass) $('#logScope').innerHTML = `<span>Cours : <strong>${esc(logClass.label)}</strong></span><button type="button" id="logAll">Tout voir</button>`;
+  renderLog();
+}
+
+function renderLog() {
+  if (!logRows.length) {
+    $('#logList').innerHTML = '<p class="muted" style="padding:14px 0">Rien dans l\'historique pour l\'instant. Les actions sont enregistrées à partir de la mise en place du journal.</p>';
+    return;
+  }
+  let day = '';
+  $('#logList').innerHTML = logRows.map((r) => {
+    const d = new Date(r.at);
+    const k = fmt.day.format(d);
+    const head = k !== day ? `<div class="log-day">${esc(k)}</div>` : '';
+    day = k;
+    const extra = r.details && Object.keys(r.details).length ? `<details><summary>Détails</summary><pre>${esc(JSON.stringify(r.details, null, 2))}</pre></details>` : '';
+    const who = WHO[r.actor] || r.actor;
+    return `${head}<div class="log-row ${LOG_BAD.has(r.action) ? 'bad' : ''}">
+      <time datetime="${esc(r.at)}" title="${esc(d.toLocaleString('fr-FR'))}">${fmt.time.format(d)}</time>
+      <div class="txt"><span class="who ${esc(r.actor)}">${esc(who)}</span>${esc(r.resume || r.action)}${extra}</div>
+    </div>`;
+  }).join('');
+}
+
+let logTimer;
+$('#logFilter').addEventListener('input', () => { clearTimeout(logTimer); logTimer = setTimeout(() => loadLog().catch((err) => toast(err.message)), 300); });
+$('#logFilter').addEventListener('submit', (e) => { e.preventDefault(); loadLog().catch((err) => toast(err.message)); });
+$('#logMore').addEventListener('click', () => loadLog(true).catch((err) => toast(err.message)));
+$('#logScope').addEventListener('click', (e) => {
+  if (!e.target.closest('#logAll')) return;
+  logClass = null; loadLog().catch((err) => toast(err.message));
+});
+
+const loaders = { agenda: loadAgenda, prestations: loadServices, finances: loadFinance, clients: loadReport, studio: loadStudioSettings, historique: () => loadLog() };
+function showTab(name) {
+  document.querySelectorAll('.seg button').forEach((b) => b.classList.toggle('on', b.dataset.tab === name));
+  for (const n of Object.keys(loaders)) $(`#${n}`).hidden = n !== name;
+  loaders[name]().catch((err) => toast(err.message));
+}
 document.querySelector('.seg').addEventListener('click', (e) => {
   const t = e.target.closest('[data-tab]');
   if (!t) return;
-  document.querySelectorAll('.seg button').forEach((b) => b.classList.toggle('on', b === t));
-  for (const name of Object.keys(loaders)) $(`#${name}`).hidden = name !== t.dataset.tab;
-  loaders[t.dataset.tab]().catch((err) => toast(err.message));
+  if (t.dataset.tab === 'historique') logClass = null;
+  showTab(t.dataset.tab);
 });
 document.querySelectorAll('[data-week]').forEach((b) => b.addEventListener('click', () => {
   week = addDays(week, Number(b.dataset.week) * 7); loadAgenda().catch((err) => toast(err.message));

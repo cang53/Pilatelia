@@ -11,11 +11,28 @@ async function db(env, path, init = {}) {
   if (!env.SUPABASE_URL || !env.SUPABASE_SECRET_KEY) throw new HttpError(503, 'Supabase non configuré.');
   const res = await fetch(`${env.SUPABASE_URL}/rest/v1/${path}`, {
     ...init,
-    headers: { apikey: env.SUPABASE_SECRET_KEY, 'content-type': 'application/json', Prefer: 'return=representation', ...init.headers },
+    headers: {
+      apikey: env.SUPABASE_SECRET_KEY, 'content-type': 'application/json', Prefer: 'return=representation',
+      // Qui agit (cliente / studio / systeme) : lu par les triggers du journal (activity_log).
+      'x-pilatelia-actor': env.ACTOR || 'inconnu',
+      ...init.headers,
+    },
   });
   const text = await res.text();
   if (!res.ok) throw Object.assign(new HttpError(res.status, 'Erreur base de données.'), { detail: text });
   return text ? JSON.parse(text) : null;
+}
+
+// Journal : les changements de données sont enregistrés par les triggers Postgres ;
+// ici on ajoute les événements sans changement de données (e-mails, refus…).
+// Ne fait jamais échouer l'action principale (ex. migration v7 pas encore appliquée).
+async function logEvent(env, row) {
+  try {
+    await db(env, 'activity_log', {
+      method: 'POST', headers: { Prefer: 'return=minimal' },
+      body: JSON.stringify({ actor: env.ACTOR || 'inconnu', details: {}, ...row }),
+    });
+  } catch (err) { console.error('journal', err.detail || err); }
 }
 
 function range(url) {
@@ -189,14 +206,22 @@ const htmlToText = (html) => String(html)
 async function sendEmail(env, { to, subject, html }) {
   if (!env.RESEND_API_KEY || !env.EMAIL_FROM) {
     console.log(`[email non configuré] à ${to} : ${subject}`);
+    await logEvent(env, { action: 'email_non_envoye', guest_email: to, resume: `E-mail NON envoyé (e-mail non configuré) à ${to} : ${subject}` });
     return;
   }
-  const res = await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'content-type': 'application/json' },
-    body: JSON.stringify({ from: env.EMAIL_FROM, to: [to], subject, html, text: htmlToText(html) }),
-  });
-  if (!res.ok) console.error(`[email échec ${res.status}] ${await res.text()}`);
+  let res, error = '';
+  try {
+    res = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'content-type': 'application/json' },
+      body: JSON.stringify({ from: env.EMAIL_FROM, to: [to], subject, html, text: htmlToText(html) }),
+    });
+    if (!res.ok) error = `${res.status} ${(await res.text()).slice(0, 300)}`;
+  } catch (err) { error = String(err).slice(0, 300); }
+  if (error) console.error(`[email échec] ${error}`);
+  await logEvent(env, error
+    ? { action: 'email_echec', guest_email: to, resume: `Échec d'envoi d'e-mail à ${to} : ${subject}`, details: { erreur: error } }
+    : { action: 'email_envoye', guest_email: to, resume: `E-mail envoyé à ${to} : ${subject}` });
 }
 
 function emailShell(s, title, bodyHtml) {
@@ -315,6 +340,11 @@ async function book(request, env, ctx) {
     return json({ ok: true, id: row?.id, slot }, 201);
   } catch (err) {
     const d = err.detail || '';
+    const reason = d.includes('COMPLET') ? 'complet' : d.includes('duplicate') ? 'déjà inscrite' : d.includes('INTROUVABLE') ? 'cours introuvable ou passé' : 'erreur';
+    ctx?.waitUntil?.(logEvent(env, {
+      action: 'reservation_refusee', class_id: slot_id, guest_name: cleanName, guest_email: cleanEmail,
+      resume: `Réservation refusée (${reason}) : ${cleanName} (${cleanEmail})`, details: { raison: reason, telephone: phoneNum },
+    }));
     if (d.includes('COMPLET')) return json({ error: 'Ce créneau vient d’être complet.' }, 409);
     if (d.includes('duplicate')) return json({ error: 'Vous êtes déjà inscrite à ce créneau.' }, 409);
     if (d.includes('INTROUVABLE')) return json({ error: 'Ce créneau n’est plus disponible.' }, 404);
@@ -347,6 +377,10 @@ async function recoverBookings(request, env, ctx) {
     + `&guest_email=eq.${encodeURIComponent(cleanEmail)}&classes.starts_at=gte.${encodeURIComponent(new Date().toISOString())}`);
   rows.sort((a, b) => new Date(a.classes.starts_at) - new Date(b.classes.starts_at));
   const origin = siteUrl(env, request);
+  ctx?.waitUntil?.(logEvent(env, {
+    action: 'recuperation_demandee', guest_email: cleanEmail,
+    resume: `« Retrouver mes réservations » demandé pour ${cleanEmail} : ${rows.length} séance(s) à venir`,
+  }));
   if (rows.length) ctx?.waitUntil?.((async () => { const s = await loadStudio(env); await sendEmail(env, { to: cleanEmail, ...recoverEmail(s, rows.slice(0, 40), origin) }); })());
   return json({ ok: true });
 }
@@ -361,6 +395,10 @@ async function cancelBooking(request, env, ctx) {
   if (!booking) return json({ error: 'Réservation introuvable.' }, 404);
   const slot = booking.classes;
   if (slot && new Date(slot.starts_at).getTime() - Date.now() < DAY) {
+    ctx?.waitUntil?.(logEvent(env, {
+      action: 'annulation_refusee', class_id: slot.id, booking_id: booking.id, guest_name: booking.guest_name, guest_email: booking.guest_email, starts_at: slot.starts_at,
+      resume: `Annulation en ligne refusée (moins de 24h) : ${booking.guest_name} (${booking.guest_email})`,
+    }));
     return json({ error: 'Modification possible en ligne jusqu’à 24h avant la séance. En cas de souci, appelez le studio ou écrivez-nous sur WhatsApp.' }, 409);
   }
   await db(env, `bookings?id=eq.${id}`, { method: 'DELETE' });
@@ -416,6 +454,10 @@ async function removeSlot(url, env, ctx) {
   const seen = Number(url.searchParams.get('n'));
   if (url.searchParams.has('n') && slot.bookings.length > seen) {
     const n = slot.bookings.length;
+    ctx?.waitUntil?.(logEvent(env, {
+      action: 'suppression_bloquee', class_id: slot.id, starts_at: slot.starts_at,
+      resume: `Suppression du cours bloquée : l'agenda affichait ${seen || 0} inscrite(s), il y en avait ${n}`,
+    }));
     throw new HttpError(409, `Attention : ce cours a maintenant ${n} inscrite${n > 1 ? 's' : ''} (une cliente vient de réserver). Rien n'a été supprimé.`);
   }
   await db(env, `classes?id=eq.${id}`, { method: 'DELETE' });
@@ -474,6 +516,11 @@ async function clearSlots(url, env, ctx) {
   const slots = await db(env, `classes?select=id,title,starts_at,duration_minutes,bookings(guest_email)`
     + `&starts_at=gte.${encodeURIComponent(start)}&starts_at=lt.${encodeURIComponent(to.toISOString())}`);
   if (!slots.length) return json({ ok: true, deleted: 0, notified: 0 });
+  await logEvent(env, {
+    action: 'semaine_videe',
+    resume: `Semaine vidée (${from.toISOString().slice(0, 10)}) : ${slots.length} cours supprimé(s)`,
+    details: { cours: slots.map((s) => ({ id: s.id, cours: s.title, debut: s.starts_at, inscrites: s.bookings.length })) },
+  });
   await db(env, `classes?id=in.(${slots.map((s) => s.id).join(',')})`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
   const notices = slots.flatMap((s) => s.bookings.map((b) => ({ to: b.guest_email, slot: s })));
   if (notices.length) ctx?.waitUntil?.((async () => {
@@ -661,8 +708,33 @@ async function addBooking(request, env, ctx) {
   return json({ ok: true }, 201);
 }
 
+// Journal (onglet « Historique »). Filtres : q (nom, e-mail, texte), type, class_id ; pagination par `before` (id).
+const LOG_TYPES = {
+  reservations: 'action=in.(reservation_creee,reservation_annulee,reservation_supprimee_avec_cours,reservation_modifiee,reservation_refusee,annulation_refusee,annulation_tardive,recuperation_demandee)',
+  cours: 'action=in.(cours_ajoute,cours_modifie,cours_supprime,semaine_videe,suppression_bloquee)',
+  emails: 'action=like.email_*',
+  studio: 'action=in.(prestation_ajoutee,prestation_modifiee,prestation_supprimee,studio_modifie,mot_de_passe_modifie,fond_story_modifie,connexion_refusee)',
+};
+async function activityLog(url, env) {
+  const p = url.searchParams;
+  let q = 'activity_log?select=*&order=id.desc&limit=100';
+  const before = Number(p.get('before'));
+  if (Number.isInteger(before) && before > 0) q += `&id=lt.${before}`;
+  if (LOG_TYPES[p.get('type')]) q += `&${LOG_TYPES[p.get('type')]}`;
+  if (UUID.test(p.get('class_id') || '')) q += `&class_id=eq.${p.get('class_id')}`;
+  const text = String(p.get('q') || '').replace(/[^\p{L}\p{N}@.+\- ]/gu, ' ').trim().slice(0, 80);
+  if (text) {
+    const like = encodeURIComponent(`*${text}*`);
+    q += `&or=(guest_email.ilike.${like},guest_name.ilike.${like},resume.ilike.${like})`;
+  }
+  return json(await db(env, q));
+}
+
 async function admin(request, url, env, ctx) {
-  if (!(await isAdmin(request, env))) return json({ error: 'Mot de passe incorrect.' }, 401);
+  if (!(await isAdmin(request, env))) {
+    ctx?.waitUntil?.(logEvent(env, { action: 'connexion_refusee', resume: 'Espace studio : mot de passe incorrect' }));
+    return json({ error: 'Mot de passe incorrect.' }, 401);
+  }
   const route = `${request.method} ${url.pathname}`;
   if (route === 'GET /api/admin/slots') return adminSlots(url, env);
   if (route === 'POST /api/admin/slots') return createSlots(request, env);
@@ -674,6 +746,7 @@ async function admin(request, url, env, ctx) {
   if (route === 'POST /api/admin/bookings') return addBooking(request, env, ctx);
   if (route === 'DELETE /api/admin/bookings') return removeBooking(url, env, ctx);
   if (route === 'GET /api/admin/report') return report(env);
+  if (route === 'GET /api/admin/log') return activityLog(url, env);
   if (route === 'GET /api/admin/services') return listServices(env);
   if (route === 'POST /api/admin/services') return createService(request, env);
   if (route === 'DELETE /api/admin/services') return removeService(url, env);
@@ -702,8 +775,9 @@ async function sendReminders(env, ctx) {
 }
 
 export default {
-  async fetch(request, env, ctx) {
+  async fetch(request, rawEnv, ctx) {
     const url = new URL(request.url);
+    const env = { ...rawEnv, ACTOR: url.pathname.startsWith('/api/admin/') ? 'studio' : 'cliente' };
     try {
       if (url.pathname === '/api/ics' && request.method === 'GET') {
         return new Response(buildIcs(url.searchParams), { headers: {
@@ -732,7 +806,8 @@ export default {
     return env.ASSETS.fetch(request);
   },
 
-  async scheduled(event, env, ctx) {
+  async scheduled(event, rawEnv, ctx) {
+    const env = { ...rawEnv, ACTOR: 'systeme' };
     ctx.waitUntil(sendReminders(env, ctx).catch((e) => console.error('rappels', e)));
   },
 };

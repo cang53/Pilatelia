@@ -245,6 +245,25 @@ td.num, th.num { text-align:right; }
 .seg.scroll::-webkit-scrollbar { display:none; }
 .seg.scroll button { flex:0 0 auto; padding:12px 18px; }
 
+/* Historique */
+.log-filter { display:grid; grid-template-columns:1fr auto; gap:8px; margin-bottom:12px; }
+.log-filter input, .log-filter select { margin-top:0; }
+.log-scope { display:flex; align-items:center; justify-content:space-between; gap:10px; background:var(--brand-tint); border-radius:var(--radius-md); padding:10px 14px; margin:0 0 12px; font-size:15px; }
+.log-scope button { border:none; background:none; color:var(--brand); font-weight:700; font-size:15px; padding:4px; }
+.log-card { padding:6px 16px; margin-bottom:12px; }
+.log-day { font-size:12px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--ink-muted); padding:14px 0 4px; }
+.log-row { display:grid; grid-template-columns:52px 1fr; gap:10px; padding:10px 0; border-top:1px solid var(--border); }
+.log-day + .log-row { border-top:none; }
+.log-row time { font-size:14px; font-weight:700; color:var(--ink-muted); padding-top:2px; }
+.log-row .txt { font-size:15px; line-height:1.4; overflow-wrap:anywhere; }
+.log-row .who { display:inline-block; font-size:11px; font-weight:700; padding:2px 8px; border-radius:var(--radius-pill); margin-right:6px; background:var(--surface-200); color:var(--ink-muted); vertical-align:1px; }
+.log-row .who.cliente { background:var(--sage-tint); color:var(--sage-strong); }
+.log-row .who.studio { background:var(--brand-tint); color:var(--brand); }
+.log-row.bad .txt { color:var(--danger); }
+.log-row details { margin-top:4px; font-size:13px; }
+.log-row summary { color:var(--ink-muted); cursor:pointer; }
+.log-row pre { white-space:pre-wrap; overflow-wrap:anywhere; background:var(--surface-50); border-radius:var(--radius-md); padding:8px 10px; margin:6px 0 0; font-size:12px; }
+
 /* Agenda : actions + grille semaine */
 .agenda-actions { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px; }
 .agenda-actions .btn { padding:11px 16px; font-size:14px; }
