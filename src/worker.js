@@ -405,11 +405,25 @@ async function createSlots(request, env) {
   return json(await db(env, 'classes', { method: 'POST', body: JSON.stringify(rows) }), 201);
 }
 
-async function removeSlot(url, env) {
+// Suppression d'un cours. L'agenda affiché peut être ancien : si une cliente a réservé
+// depuis (plus d'inscrites que ce que la prof a vu, paramètre `n`), on refuse pour
+// qu'elle voie la réservation avant de décider. Les inscrites reçoivent un e-mail d'annulation.
+async function removeSlot(url, env, ctx) {
   const id = url.searchParams.get('id');
   if (!UUID.test(id || '')) throw new HttpError(400, 'Identifiant invalide.');
+  const [slot] = await db(env, `classes?select=id,title,starts_at,duration_minutes,bookings(guest_email)&id=eq.${id}`);
+  if (!slot) return json({ ok: true });
+  const seen = Number(url.searchParams.get('n'));
+  if (url.searchParams.has('n') && slot.bookings.length > seen) {
+    const n = slot.bookings.length;
+    throw new HttpError(409, `Attention : ce cours a maintenant ${n} inscrite${n > 1 ? 's' : ''} (une cliente vient de réserver). Rien n'a été supprimé.`);
+  }
   await db(env, `classes?id=eq.${id}`, { method: 'DELETE' });
-  return json({ ok: true });
+  if (slot.bookings.length && new Date(slot.starts_at) > Date.now()) ctx?.waitUntil?.((async () => {
+    const s = await loadStudio(env);
+    for (const b of slot.bookings) await sendEmail(env, { to: b.guest_email, ...cancellationEmail(s, slot) });
+  })());
+  return json({ ok: true, notified: slot.bookings.length });
 }
 
 // Déplacer / modifier un cours. Les inscrites sont prévenues par e-mail si l'horaire change.
@@ -653,7 +667,7 @@ async function admin(request, url, env, ctx) {
   if (route === 'GET /api/admin/slots') return adminSlots(url, env);
   if (route === 'POST /api/admin/slots') return createSlots(request, env);
   if (route === 'PATCH /api/admin/slots') return updateSlot(request, env, ctx);
-  if (route === 'DELETE /api/admin/slots') return url.searchParams.has('id') ? removeSlot(url, env) : clearSlots(url, env, ctx);
+  if (route === 'DELETE /api/admin/slots') return url.searchParams.has('id') ? removeSlot(url, env, ctx) : clearSlots(url, env, ctx);
   if (route === 'POST /api/admin/password') return changePassword(request, env);
   if (route === 'GET /api/admin/story-bg') return getStoryBg(env);
   if (route === 'POST /api/admin/story-bg') return saveStoryBg(request, env);

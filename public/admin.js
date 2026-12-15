@@ -148,9 +148,16 @@ $('#sessionSheet').addEventListener('click', async (e) => {
   try {
     if (slot) {
       const n = Number(slot.dataset.count);
-      if (!confirm(n ? `Supprimer ce cours et ses ${plural(n, 'réservation')} ?` : 'Supprimer ce cours ?')) return;
-      await adminApi(`/api/admin/slots?id=${slot.dataset.delSlot}`, { method: 'DELETE' });
-      $('#sessionSheet').close(); toast('Cours supprimé'); loadAgenda();
+      const id = slot.dataset.delSlot;
+      if (!confirm(n ? `Supprimer ce cours et ses ${plural(n, 'réservation')} ? ${n > 1 ? 'Les inscrites recevront' : 'L\'inscrite recevra'} un e-mail d'annulation.` : 'Supprimer ce cours ?')) return;
+      try {
+        await adminApi(`/api/admin/slots?id=${id}&n=${n}`, { method: 'DELETE' });
+      } catch (err) {
+        if (err.status !== 409) throw err;
+        // Une cliente a réservé entre-temps : on rafraîchit pour montrer qui.
+        await loadAgenda(); openSession(id); toast(err.message); return;
+      }
+      $('#sessionSheet').close(); toast(n ? 'Cours supprimé · inscrites prévenues' : 'Cours supprimé'); loadAgenda();
     } else if (booking) {
       if (!confirm(`Retirer ${booking.dataset.name} ? Elle recevra un e-mail d'annulation.`)) return;
       const res = await adminApi(`/api/admin/bookings?id=${booking.dataset.delBooking}`, { method: 'DELETE' });
