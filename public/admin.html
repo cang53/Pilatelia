@@ -30,6 +30,7 @@
         <button data-tab="finances">Finances</button>
         <button data-tab="clients">Clientes</button>
         <button data-tab="studio">Studio</button>
+        <button data-tab="historique">Historique</button>
       </div>
 
       <!-- Agenda (grille semaine) -->
@@ -88,6 +89,23 @@
           </div>
           <div class="table-wrap"><table id="clientTable"></table></div>
         </div>
+      </section>
+
+      <!-- Historique : journal de tout ce qui se passe (table activity_log) -->
+      <section id="historique" hidden>
+        <form id="logFilter" class="log-filter">
+          <input type="search" name="q" placeholder="Rechercher un nom, un e-mail…" aria-label="Rechercher" />
+          <select name="type" aria-label="Type">
+            <option value="">Tout</option>
+            <option value="reservations">Réservations</option>
+            <option value="cours">Cours</option>
+            <option value="emails">E-mails</option>
+            <option value="studio">Studio</option>
+          </select>
+        </form>
+        <p class="log-scope" id="logScope" hidden></p>
+        <div class="card log-card"><div id="logList" aria-live="polite"></div></div>
+        <button class="btn btn-secondary btn-block" id="logMore" hidden>Voir plus ancien</button>
       </section>
 
       <!-- Studio -->

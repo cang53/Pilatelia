@@ -10,6 +10,8 @@ Studio réservé aux femmes. Interface mobile, thème clair, **sans compte** : l
   - **Clientes** — stats, tableau avec **téléphone** (+ lien WhatsApp) et annulations tardives, export CSV.
   - **Studio** — nom, **adresse**, e-mail, téléphone (sert aussi pour WhatsApp ; un numéro en 0… est considéré belge, +32), Instagram, modifiables directement (priment sur les variables d'env). L'adresse apparaît côté cliente et dans les e-mails.
     **Changer le mot de passe** de l'espace studio (stocké haché en base ; tant qu'il n'a jamais été changé, c'est `ADMIN_PASSWORD` qui fait foi). Mot de passe oublié : dans Supabase → SQL Editor, `update public.studio_settings set admin_password_hash = null;` → on revient à `ADMIN_PASSWORD`.
+  - **Historique** — journal de **tout** ce qui se passe, du plus récent au plus ancien : réservations (par la cliente ou inscription par le studio), annulations (par la cliente, retrait par le studio, ou suppression avec le cours), réservations / annulations refusées, cours ajoutés / déplacés / modifiés / supprimés (avec la liste des inscrites au moment de la suppression), semaines vidées, e-mails envoyés ou en échec, prestations, infos studio, mot de passe, connexions refusées. Chaque ligne indique **qui** a agi (Cliente / Studio / Automatique / Supabase manuel). Recherche par nom ou e-mail, filtre par type ; bouton **« Historique de ce cours »** dans le détail d'un cours. Côté base : table `activity_log` (Supabase → Table Editor, colonne `resume` lisible, `details` complet), alimentée par des triggers — même une modification faite à la main dans Supabase y apparaît.
+  - **Suppression d'un cours** — si une cliente a réservé depuis l'affichage de l'agenda, la suppression est bloquée et l'agenda se recharge pour la montrer ; les inscrites d'un cours supprimé reçoivent un e-mail d'annulation.
   - **Inscription manuelle** — depuis le détail d'un cours, la prof peut inscrire une personne (nom + e-mail + téléphone) ; la cliente reçoit l'e-mail de confirmation.
 
 Un seul Cloudflare Worker sert le site et l'API ; la clé Supabase et le mot de passe admin restent côté serveur.
@@ -28,7 +30,7 @@ npx supabase link --project-ref rhwpgcnqztrtymhoqsev
 npx supabase db push
 ```
 
-Applique `supabase/migrations/` (dont `..._pilatelia_v2.sql` : limite 3/e-mail, flag annulation tardive, rappel ; `..._pilatelia_v3.sql` : prestations + tarif par séance ; `..._pilatelia_v4.sql` : paramètres studio modifiables ; `..._pilatelia_v5.sql` : téléphone des clientes + mot de passe admin modifiable ; `..._pilatelia_v6.sql` : suppression de la limite de 3 réservations — **à appliquer avant de déployer le Worker**, sinon les réservations échouent). Sans CLI : coller les fichiers SQL dans Supabase → SQL Editor.
+Applique `supabase/migrations/` (dont `..._pilatelia_v2.sql` : limite 3/e-mail, flag annulation tardive, rappel ; `..._pilatelia_v3.sql` : prestations + tarif par séance ; `..._pilatelia_v4.sql` : paramètres studio modifiables ; `..._pilatelia_v5.sql` : téléphone des clientes + mot de passe admin modifiable ; `..._pilatelia_v7.sql` : journal / historique `activity_log` ; `..._pilatelia_v6.sql` : suppression de la limite de 3 réservations — **à appliquer avant de déployer le Worker**, sinon les réservations échouent). Sans CLI : coller les fichiers SQL dans Supabase → SQL Editor.
 
 ## 2. Site (Cloudflare Workers)
 
