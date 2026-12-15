@@ -66,3 +66,20 @@ Le rappel de la veille tourne via un **Cron Trigger** (`wrangler.toml`, toutes l
 cp .dev.vars.example .dev.vars   # remplir les valeurs
 npm run dev                      # http://localhost:8787
 ```
+
+## Sauvegardes (tous les jours, gardées 7 jours)
+
+`.github/workflows/backup-db.yml` sauvegarde la base chaque nuit (≈ 3h17) : `pg_dump` du schéma public, **chiffré en AES-256**, conservé 7 jours comme « artifact » GitHub (les plus anciens sont supprimés automatiquement). Le dépôt est public : sans la phrase secrète, les fichiers sont illisibles.
+
+**Mise en place** (GitHub → dépôt → Settings → Secrets and variables → Actions → New repository secret) :
+- `SUPABASE_DB_URL` : Supabase → **Connect** → **Session pooler** → copier l'URI (`postgresql://postgres.xxxx:[MOT-DE-PASSE]@aws-…pooler.supabase.com:5432/postgres`) en remplaçant `[MOT-DE-PASSE]` par le mot de passe de la base (Supabase → Project Settings → Database ; « Reset database password » si oublié — sans impact sur le site, qui utilise la clé API).
+- `BACKUP_PASSPHRASE` : une longue phrase (16 caractères minimum), **gardée aussi dans un gestionnaire de mots de passe** : sans elle, impossible de restaurer.
+
+Tester : onglet **Actions** → « Sauvegarde base de données » → **Run workflow**. Les sauvegardes sont listées en bas de chaque exécution (« Artifacts »).
+
+**Restaurer** (depuis un ordinateur avec `gpg` et `pg_restore`) :
+```bash
+gpg --decrypt pilatelia-AAAA-MM-JJ.dump.gpg > pilatelia.dump      # demande la phrase secrète
+pg_restore --clean --if-exists --no-owner --no-privileges -d "<SUPABASE_DB_URL>" pilatelia.dump
+```
+(`--clean` remplace les tables existantes par celles de la sauvegarde. Pour seulement consulter, restaurer dans une base locale vide.)
