@@ -1,0 +1,73 @@
+# Sauvegarde quotidienne de la base Supabase.
+#
+# Chaque nuit : pg_dump complet du schéma public (cours, réservations, journal, prestations,
+# paramètres…), chiffré en AES-256 avec BACKUP_PASSPHRASE, puis conservé comme « artifact »
+# GitHub pendant 7 jours. GitHub supprime lui-même les sauvegardes de plus de 7 jours.
+#
+# Le dépôt est public : la sauvegarde n'est JAMAIS stockée en clair. Sans la phrase secrète,
+# le fichier est illisible.
+#
+# Secrets à créer (GitHub → Settings → Secrets and variables → Actions) :
+#   SUPABASE_DB_URL    chaîne « Session pooler » (Supabase → Connect), avec le mot de passe de la base
+#   BACKUP_PASSPHRASE  longue phrase secrète, à garder aussi ailleurs (gestionnaire de mots de passe)
+#
+# Restauration : voir README, section « Sauvegardes ».
+name: Sauvegarde base de données
+
+on:
+  schedule:
+    - cron: '17 2 * * *'   # tous les jours vers 3h17 (heure belge, hiver)
+  workflow_dispatch: {}     # bouton « Run workflow » pour lancer une sauvegarde à la main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup-db
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Vérifier les secrets
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          [ -n "$SUPABASE_DB_URL" ] || { echo "::error::Secret SUPABASE_DB_URL manquant"; exit 1; }
+          [ ${#BACKUP_PASSPHRASE} -ge 16 ] || { echo "::error::Secret BACKUP_PASSPHRASE manquant ou trop court (16 caractères minimum)"; exit 1; }
+
+      - name: Dump de la base (pg_dump 17)
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          umask 077
+          # pg_dump récent : compatible avec le Postgres de Supabase (15 ou 17).
+          docker run --rm -e DB_URL="$SUPABASE_DB_URL" postgres:17 \
+            sh -c 'pg_dump "$DB_URL" --schema=public --no-owner --no-privileges --format=custom' > backup.dump
+          size=$(stat -c %s backup.dump)
+          [ "$size" -gt 1000 ] || { echo "::error::Sauvegarde vide ou trop petite ($size octets)"; exit 1; }
+          echo "Taille du dump : $size octets"
+
+      - name: Chiffrer (AES-256)
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          umask 077
+          name="pilatelia-$(date -u +%Y-%m-%d).dump.gpg"
+          gpg --batch --yes --pinentry-mode loopback --passphrase-fd 3 \
+            --symmetric --cipher-algo AES256 --output "$name" backup.dump 3<<<"$BACKUP_PASSPHRASE"
+          shred -u backup.dump
+          echo "BACKUP_FILE=$name" >> "$GITHUB_ENV"
+
+      - name: Conserver 7 jours
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.BACKUP_FILE }}
+          path: ${{ env.BACKUP_FILE }}
+          retention-days: 7
+          if-no-files-found: error
