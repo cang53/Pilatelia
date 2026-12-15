@@ -554,9 +554,11 @@ async function removeBooking(url, env, ctx) {
 
 async function report(env) {
   // shortcut: agrège en JS sur toutes les réservations ; passer à une vue SQL au-delà de ~10k réservations.
-  const [rows, late] = await Promise.all([
+  const [rows, late, selfCancels] = await Promise.all([
     db(env, 'bookings?select=guest_name,guest_email,guest_phone,classes(starts_at)&order=created_at'),
     flaggedEmails(env),
+    // Annulations faites par la cliente elle-même (journal, depuis la migration v7).
+    db(env, 'activity_log?select=guest_name,guest_email,at,starts_at&action=eq.reservation_annulee&actor=eq.cliente&order=at.desc&limit=2000').catch(() => []),
   ]);
   const now = Date.now();
   const clients = new Map();
@@ -571,7 +573,14 @@ async function report(env) {
     c.first = Math.min(c.first, at);
     clients.set(r.guest_email, c);
   }
+  for (const x of selfCancels) {
+    if (!x.guest_email) continue;
+    const c = clients.get(x.guest_email) || { name: x.guest_name, email: x.guest_email, phone: '', total: 0, upcoming: 0, first: null, last: null, late: late[x.guest_email] || 0 };
+    c.cancelled = (c.cancelled || 0) + 1;
+    clients.set(x.guest_email, c);
+  }
   return json({
+    self_cancels: selfCancels.slice(0, 200),
     clients: [...clients.values()].sort((a, b) => b.total - a.total),
     bookings: rows.filter((r) => r.classes).map((r) => r.classes.starts_at),
   });
@@ -683,6 +692,25 @@ async function saveStoryBg(request, env) {
   return json({ ok: true });
 }
 
+// Déplacer une cliente vers un autre cours (ex. regrouper deux créneaux) : sa réservation
+// change de cours (pas de suppression), elle reçoit un e-mail avec le nouvel horaire.
+async function moveBooking(request, env, ctx) {
+  const { id, class_id } = await request.json().catch(() => ({}));
+  if (!UUID.test(id || '') || !UUID.test(class_id || '')) throw new HttpError(400, 'Identifiant invalide.');
+  const [booking] = await db(env, `bookings?select=id,guest_email,class_id,classes(starts_at)&id=eq.${id}`);
+  if (!booking) throw new HttpError(404, 'Réservation introuvable (déjà retirée ?). Rechargez l’agenda.');
+  if (booking.class_id === class_id) return json({ ok: true });
+  const [target] = await db(env, `classes?select=id,title,coach,starts_at,duration_minutes,capacity,bookings(guest_email)&id=eq.${class_id}`);
+  if (!target) throw new HttpError(404, 'Cours introuvable.');
+  if (new Date(target.starts_at) < Date.now()) throw new HttpError(400, 'Ce cours est déjà passé.');
+  if (target.bookings.some((b) => b.guest_email === booking.guest_email)) throw new HttpError(409, 'Cette personne est déjà inscrite à ce cours.');
+  if (target.bookings.length >= target.capacity) throw new HttpError(409, 'Ce cours est complet.');
+  await db(env, `bookings?id=eq.${id}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ class_id, reminder_sent_at: null }) });
+  const origin = siteUrl(env, request);
+  ctx?.waitUntil?.((async () => { const s = await loadStudio(env); await sendEmail(env, { to: booking.guest_email, ...movedEmail(s, target, booking.classes?.starts_at, origin, id) }); })());
+  return json({ ok: true });
+}
+
 // Inscription manuelle d'une personne à un cours (par le studio).
 async function addBooking(request, env, ctx) {
   const { class_id, name, email, phone } = await request.json().catch(() => ({}));
@@ -710,9 +738,10 @@ async function addBooking(request, env, ctx) {
 
 // Journal (onglet « Historique »). Filtres : q (nom, e-mail, texte), type, class_id ; pagination par `before` (id).
 const LOG_TYPES = {
-  reservations: 'action=in.(reservation_creee,reservation_annulee,reservation_supprimee_avec_cours,reservation_modifiee,reservation_refusee,annulation_refusee,annulation_tardive,recuperation_demandee)',
+  reservations: 'action=in.(reservation_creee,reservation_deplacee,reservation_annulee,reservation_supprimee_avec_cours,reservation_modifiee,reservation_refusee,annulation_refusee,annulation_tardive,recuperation_demandee)',
   cours: 'action=in.(cours_ajoute,cours_modifie,cours_supprime,semaine_videe,suppression_bloquee)',
   emails: 'action=like.email_*',
+  annulations_clientes: 'action=eq.reservation_annulee&actor=eq.cliente',
   studio: 'action=in.(prestation_ajoutee,prestation_modifiee,prestation_supprimee,studio_modifie,mot_de_passe_modifie,fond_story_modifie,connexion_refusee)',
 };
 async function activityLog(url, env) {
@@ -744,6 +773,7 @@ async function admin(request, url, env, ctx) {
   if (route === 'GET /api/admin/story-bg') return getStoryBg(env);
   if (route === 'POST /api/admin/story-bg') return saveStoryBg(request, env);
   if (route === 'POST /api/admin/bookings') return addBooking(request, env, ctx);
+  if (route === 'PATCH /api/admin/bookings') return moveBooking(request, env, ctx);
   if (route === 'DELETE /api/admin/bookings') return removeBooking(url, env, ctx);
   if (route === 'GET /api/admin/report') return report(env);
   if (route === 'GET /api/admin/log') return activityLog(url, env);
