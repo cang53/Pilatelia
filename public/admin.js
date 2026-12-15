@@ -2,7 +2,8 @@ const $ = (s) => document.querySelector(s);
 let key = sessionStorage.getItem('pilatelia-admin') || '';
 let week = mondayOf(new Date());
 let agendaSlots = [];      // séances de la semaine affichée
-let flagged = {};          // e-mail -> nb annulations tardives
+let flagged = {};
+let bounced = {};          // e-mail -> date du dernier rebond (e-mails non reçus)          // e-mail -> nb annulations tardives
 let services = [];         // catalogue des prestations
 let report = null;
 
@@ -39,11 +40,11 @@ function showLogin(msg = '') {
 
 async function loadAgenda() {
   $('#agendaLabel').textContent = weekLabel(week);
-  const [{ slots, flagged: fl }] = await Promise.all([
+  const [res] = await Promise.all([
     adminApi(`/api/admin/slots?${weekQuery(week)}`),
     services.length ? Promise.resolve() : loadServices().catch(() => {}),
   ]);
-  agendaSlots = slots; flagged = fl || {};
+  agendaSlots = res.slots; flagged = res.flagged || {}; bounced = res.bounced || {};
   agendaLoadedAt = new Date();
   renderGrid();
   $('#agendaStamp').textContent = `Mis à jour à ${fmt.time.format(agendaLoadedAt)} · actualisation automatique`;
@@ -119,6 +120,7 @@ function openSession(id) {
       <span class="who"><div>${esc(b.guest_name)}</div><a href="mailto:${esc(b.guest_email)}">${esc(b.guest_email)}</a>${b.guest_phone
         ? `<span class="phone-links"><a href="${esc(telLink(b.guest_phone))}">${ic('phone')} ${esc(b.guest_phone)}</a><a class="wa" href="${esc(waLink(b.guest_phone))}" target="_blank" rel="noopener">${ic('whatsapp')} WhatsApp</a></span>` : ''}</span>
       ${flagged[b.guest_email] ? `<span class="flag">${ic('flag')} &lt; 24h</span>` : ''}
+      ${bounced[b.guest_email] ? `<span class="flag" title="Ses e-mails sont refusés par sa messagerie : prévenez-la par WhatsApp ou téléphone">E-mails non reçus</span>` : ''}
       <span class="person-actions">
         <button class="mv" data-move-booking="${b.id}" data-name="${esc(b.guest_name)}">Déplacer</button>
         <button class="rm" data-del-booking="${b.id}" data-name="${esc(b.guest_name)}">Retirer</button>
@@ -759,8 +761,8 @@ $('#pwdForm').addEventListener('submit', async (e) => {
 let logRows = [];
 let logClass = null;  // filtre « Historique de ce cours » : { id, label }
 const LOG_BAD = new Set(['cours_supprime', 'reservation_supprimee_avec_cours', 'reservation_annulee', 'reservation_refusee',
-  'annulation_refusee', 'annulation_tardive', 'email_echec', 'email_non_envoye', 'suppression_bloquee', 'semaine_videe', 'connexion_refusee']);
-const WHO = { cliente: 'Cliente', studio: 'Studio', systeme: 'Automatique', 'supabase (manuel)': 'Supabase (manuel)' };
+  'annulation_refusee', 'annulation_tardive', 'email_echec', 'email_rebond', 'email_plainte', 'email_retarde', 'email_non_envoye', 'suppression_bloquee', 'semaine_videe', 'connexion_refusee']);
+const WHO = { cliente: 'Cliente', studio: 'Studio', systeme: 'Automatique', resend: 'Resend', 'supabase (manuel)': 'Supabase (manuel)' };
 
 async function loadLog(more = false) {
   const f = $('#logFilter');

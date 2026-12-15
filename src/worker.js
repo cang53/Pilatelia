@@ -219,9 +219,55 @@ async function sendEmail(env, { to, subject, html }) {
     if (!res.ok) error = `${res.status} ${(await res.text()).slice(0, 300)}`;
   } catch (err) { error = String(err).slice(0, 300); }
   if (error) console.error(`[email échec] ${error}`);
+  const sent = !error && await res.json().catch(() => ({}));
   await logEvent(env, error
     ? { action: 'email_echec', guest_email: to, resume: `Échec d'envoi d'e-mail à ${to} : ${subject}`, details: { erreur: error } }
-    : { action: 'email_envoye', guest_email: to, resume: `E-mail envoyé à ${to} : ${subject}` });
+    : { action: 'email_envoye', guest_email: to, resume: `E-mail envoyé à ${to} : ${subject}`, details: { resend_id: sent?.id || null } });
+}
+
+// ---------- Webhook Resend (rebonds, plaintes, retards) ----------
+// « E-mail envoyé » veut seulement dire que Resend l'a accepté : la messagerie de la cliente
+// peut le refuser ensuite (ex. iCloud « 554 5.7.1 »). Resend nous prévient ici.
+// Signature Svix : HMAC-SHA256 de `${svix-id}.${svix-timestamp}.${corps}` avec le secret whsec_….
+async function verifySvix(request, body, secret) {
+  const id = request.headers.get('svix-id'), ts = request.headers.get('svix-timestamp'), sigs = request.headers.get('svix-signature');
+  if (!id || !ts || !sigs || !secret) return false;
+  if (Math.abs(Date.now() / 1000 - Number(ts)) > 5 * 60) return false; // anti-rejeu
+  const raw = Uint8Array.from(atob(secret.replace(/^whsec_/, '')), (c) => c.charCodeAt(0));
+  const key = await crypto.subtle.importKey('raw', raw, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const mac = new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(`${id}.${ts}.${body}`)));
+  const expected = btoa(String.fromCharCode(...mac));
+  return sigs.split(' ').some((s) => {
+    const v = s.split(',')[1] || '';
+    if (v.length !== expected.length) return false;
+    let diff = 0;
+    for (let i = 0; i < v.length; i++) diff |= v.charCodeAt(i) ^ expected.charCodeAt(i);
+    return diff === 0;
+  });
+}
+
+const RESEND_EVENTS = {
+  'email.bounced': ['email_rebond', 'E-mail NON reçu (refusé par sa messagerie)'],
+  'email.complained': ['email_plainte', 'E-mail signalé comme spam'],
+  'email.delivery_delayed': ['email_retarde', 'E-mail retardé (sa messagerie ne répond pas encore)'],
+  'email.failed': ['email_echec', 'Échec d\'envoi d\'e-mail'],
+};
+
+async function resendWebhook(request, env) {
+  const body = await request.text();
+  if (!(await verifySvix(request, body, env.RESEND_WEBHOOK_SECRET))) return json({ error: 'Signature invalide.' }, 401);
+  const evt = JSON.parse(body || '{}');
+  const known = RESEND_EVENTS[evt.type];
+  if (!known) return json({ ok: true, ignored: evt.type }); // ex. email.delivered : rien à signaler
+  const d = evt.data || {};
+  const to = String((Array.isArray(d.to) ? d.to[0] : d.to) || '').toLowerCase();
+  const reason = d.bounce?.message || d.failed?.reason || '';
+  await logEvent({ ...env, ACTOR: 'resend' }, {
+    action: known[0], guest_email: to || null,
+    resume: `${known[1]} : ${to} — ${d.subject || ''}${reason ? ` (${String(reason).slice(0, 200)})` : ''}`,
+    details: { resend_id: d.email_id || null, type: evt.type, bounce: d.bounce || null, envoye_le: d.created_at || null },
+  });
+  return json({ ok: true });
 }
 
 function emailShell(s, title, bodyHtml) {
@@ -419,7 +465,16 @@ async function adminSlots(url, env) {
   const { from, to } = range(url);
   const slots = await db(env, `classes?select=*,bookings(id,guest_name,guest_email,guest_phone)`
     + `&starts_at=gte.${encodeURIComponent(from.toISOString())}&starts_at=lt.${encodeURIComponent(to.toISOString())}&order=starts_at`);
-  return json({ slots, flagged: await flaggedEmails(env) });
+  const [flagged, bounced] = await Promise.all([flaggedEmails(env), bouncedEmails(env)]);
+  return json({ slots, flagged, bounced });
+}
+
+// Adresses dont un e-mail a été refusé (rebond), pour prévenir la prof de passer par WhatsApp.
+async function bouncedEmails(env) {
+  const rows = await db(env, 'activity_log?select=guest_email,at&action=eq.email_rebond&order=at.desc&limit=1000').catch(() => []);
+  const map = {};
+  for (const r of rows) if (r.guest_email && !map[r.guest_email]) map[r.guest_email] = r.at;
+  return map;
 }
 
 async function createSlots(request, env) {
@@ -822,6 +877,7 @@ export default {
       if (url.pathname === '/api/my' && request.method === 'POST') return await myBookings(request, env);
       if (url.pathname === '/api/cancel' && request.method === 'POST') return await cancelBooking(request, env, ctx);
       if (url.pathname === '/api/recover' && request.method === 'POST') return await recoverBookings(request, env, ctx);
+      if (url.pathname === '/api/webhooks/resend' && request.method === 'POST') return await resendWebhook(request, env);
       if (url.pathname.startsWith('/api/admin/')) return await admin(request, url, env, ctx);
       if (url.pathname.startsWith('/api/')) return json({ error: 'Introuvable.' }, 404);
     } catch (err) {

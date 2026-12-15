@@ -45,6 +45,7 @@ npx wrangler secret put SUPABASE_SECRET_KEY   # Supabase → Settings → API Ke
 npx wrangler secret put ADMIN_PASSWORD        # mot de passe de la page admin
 # E-mail (recommandé) :
 npx wrangler secret put RESEND_API_KEY        # https://resend.com → API Keys
+npx wrangler secret put RESEND_WEBHOOK_SECRET # secret du webhook (voir « E-mails non reçus » ci-dessous)
 npx wrangler secret put EMAIL_FROM            # "Pilatelia <reservations@votre-domaine.fr>" (domaine vérifié chez Resend)
 npx wrangler secret put STUDIO_NAME           # Pilatelia Studio
 npx wrangler secret put STUDIO_EMAIL          # contact affiché aux clientes
@@ -54,6 +55,8 @@ npx wrangler secret put STUDIO_INSTAGRAM      # @pseudo ou URL (bouton "Abonneme
 npx wrangler secret put SITE_URL              # https://adresse-du-site (bouton « Voir ma réservation » dans le rappel de la veille)
 npm run deploy
 ```
+
+**E-mails non reçus (rebonds)** — « E-mail envoyé » dans l'Historique veut seulement dire que Resend l'a accepté ; la messagerie de la cliente peut le refuser ensuite (ex. iCloud « 554 5.7.1 »). Pour le savoir : Resend → **Webhooks** → **Add Webhook**, URL `https://<votre-site>/api/webhooks/resend`, événements `email.bounced`, `email.complained`, `email.delivery_delayed`, `email.failed` ; copier le **Signing secret** (`whsec_…`) dans le secret `RESEND_WEBHOOK_SECRET` (Cloudflare → pilatelia → Settings → Variables and secrets). Les refus apparaissent alors en rouge dans l'Historique (« E-mail NON reçu »), et un badge **« E-mails non reçus »** s'affiche à côté de la cliente dans le détail d'un cours, pour la prévenir par WhatsApp.
 
 Le rappel de la veille tourne via un **Cron Trigger** (`wrangler.toml`, toutes les heures). Sans `RESEND_API_KEY`/`EMAIL_FROM`, tout fonctionne mais les e-mails ne sont pas envoyés (ils sont tracés dans les logs `wrangler tail`).
 
