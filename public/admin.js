@@ -2,7 +2,8 @@ const $ = (s) => document.querySelector(s);
 let key = sessionStorage.getItem('pilatelia-admin') || '';
 let week = mondayOf(new Date());
 let agendaSlots = [];      // séances de la semaine affichée
-let flagged = {};          // e-mail -> nb annulations tardives
+let flagged = {};
+let bounced = {};          // e-mail -> date du dernier rebond (e-mails non reçus)          // e-mail -> nb annulations tardives
 let services = [];         // catalogue des prestations
 let report = null;
 
@@ -39,13 +40,32 @@ function showLogin(msg = '') {
 
 async function loadAgenda() {
   $('#agendaLabel').textContent = weekLabel(week);
-  const [{ slots, flagged: fl }] = await Promise.all([
+  const [res] = await Promise.all([
     adminApi(`/api/admin/slots?${weekQuery(week)}`),
     services.length ? Promise.resolve() : loadServices().catch(() => {}),
   ]);
-  agendaSlots = slots; flagged = fl || {};
+  agendaSlots = res.slots; flagged = res.flagged || {}; bounced = res.bounced || {};
+  agendaLoadedAt = new Date();
   renderGrid();
+  $('#agendaStamp').textContent = `Mis à jour à ${fmt.time.format(agendaLoadedAt)} · actualisation automatique`;
 }
+
+// L'agenda doit toujours montrer les dernières réservations : une page restée ouverte sur le
+// téléphone affichait sinon l'état du moment où elle avait été ouverte (réservations manquantes).
+let agendaLoadedAt = null;
+const sessionOpenId = () => ($('#sessionSheet').open ? $('#sessionBody [data-del-slot]')?.dataset.delSlot : null);
+const bookingKey = (id) => (agendaSlots.find((s) => s.id === id)?.bookings || []).map((b) => b.id).sort().join(',');
+async function refreshAgenda() {
+  if ($('#app').hidden || $('#agenda').hidden) return;
+  const open = sessionOpenId();
+  const before = open && bookingKey(open);
+  await loadAgenda();
+  // Ne redessine le détail ouvert que si ses inscrites ont changé (pour ne pas effacer une saisie).
+  if (open && bookingKey(open) !== before) { openSession(open); toast('Les inscriptions de ce cours ont changé'); }
+}
+setInterval(() => { if (!document.hidden) refreshAgenda().catch(() => {}); }, 30000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshAgenda().catch(() => {}); });
+window.addEventListener('pageshow', (e) => { if (e.persisted) refreshAgenda().catch(() => {}); });
 
 function renderGrid() {
   const byKey = new Map(); // 'col-hour' -> [slots]
@@ -100,7 +120,11 @@ function openSession(id) {
       <span class="who"><div>${esc(b.guest_name)}</div><a href="mailto:${esc(b.guest_email)}">${esc(b.guest_email)}</a>${b.guest_phone
         ? `<span class="phone-links"><a href="${esc(telLink(b.guest_phone))}">${ic('phone')} ${esc(b.guest_phone)}</a><a class="wa" href="${esc(waLink(b.guest_phone))}" target="_blank" rel="noopener">${ic('whatsapp')} WhatsApp</a></span>` : ''}</span>
       ${flagged[b.guest_email] ? `<span class="flag">${ic('flag')} &lt; 24h</span>` : ''}
-      <button class="rm" data-del-booking="${b.id}" data-name="${esc(b.guest_name)}">Retirer</button>
+      ${bounced[b.guest_email] ? `<span class="flag" title="Ses e-mails sont refusés par sa messagerie : prévenez-la par WhatsApp ou téléphone">E-mails non reçus</span>` : ''}
+      <span class="person-actions">
+        <button class="mv" data-move-booking="${b.id}" data-name="${esc(b.guest_name)}">Déplacer</button>
+        <button class="rm" data-del-booking="${b.id}" data-name="${esc(b.guest_name)}">Retirer</button>
+      </span>
     </div>`).join('') : '<p class="muted">Personne d\'inscrite pour l\'instant.</p>';
   $('#sessionBody').innerHTML = `
     <h2>${esc(s.title)}</h2>
@@ -140,13 +164,49 @@ const hhmm = (d) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinu
 
 $('#grid').addEventListener('click', (e) => {
   const c = e.target.closest('[data-id]');
-  if (c) openSession(c.dataset.id);
+  if (!c) return;
+  openSession(c.dataset.id);
+  refreshAgenda().catch(() => {}); // vérifie aussitôt qu'aucune réservation n'est arrivée
 });
+
+// Déplacer une inscrite vers un autre cours (au lieu de la retirer puis la réinscrire).
+function moveChoices(fromId, email) {
+  const now = new Date();
+  return agendaSlots.filter((s) => s.id !== fromId && new Date(s.starts_at) > now
+    && s.bookings.length < s.capacity && !s.bookings.some((b) => b.guest_email === email));
+}
 
 $('#sessionSheet').addEventListener('click', async (e) => {
   const slot = e.target.closest('[data-del-slot]');
   const booking = e.target.closest('[data-del-booking]');
   const logBtn = e.target.closest('[data-log-class]');
+  const mv = e.target.closest('[data-move-booking]');
+  const mvGo = e.target.closest('[data-move-go]');
+  if (mv) {
+    const person = mv.closest('.person');
+    if (person.nextElementSibling?.classList.contains('move-to')) { person.nextElementSibling.remove(); return; }
+    const from = $('#sessionBody [data-del-slot]').dataset.delSlot;
+    const b = agendaSlots.find((s) => s.id === from)?.bookings.find((x) => x.id === mv.dataset.moveBooking);
+    const choices = moveChoices(from, b?.guest_email);
+    person.insertAdjacentHTML('afterend', choices.length
+      ? `<div class="move-to"><label>Déplacer ${esc(mv.dataset.name)} vers
+          <select>${choices.map((s) => { const d = new Date(s.starts_at); return `<option value="${s.id}">${esc(fmt.day.format(d))} ${fmt.time.format(d)} · ${esc(s.title)} (${s.bookings.length}/${s.capacity})</option>`; }).join('')}</select></label>
+          <button class="btn btn-primary btn-block" data-move-go="${mv.dataset.moveBooking}">Déplacer · elle recevra un e-mail</button></div>`
+      : '<div class="move-to muted small">Aucun autre cours à venir avec de la place cette semaine.</div>');
+    return;
+  }
+  if (mvGo) {
+    const box = mvGo.closest('.move-to');
+    const target = box.querySelector('select').value;
+    const from = $('#sessionBody [data-del-slot]').dataset.delSlot;
+    try {
+      await adminApi('/api/admin/bookings', { method: 'PATCH', body: JSON.stringify({ id: mvGo.dataset.moveGo, class_id: target }) });
+      toast('Cliente déplacée · e-mail envoyé');
+    } catch (err) { toast(err.message); }
+    await loadAgenda().catch(() => {});
+    openSession(from);
+    return;
+  }
   if (logBtn) {
     $('#sessionSheet').close();
     logClass = { id: logBtn.dataset.logClass, label: logBtn.dataset.label };
@@ -373,27 +433,39 @@ async function loadReport() {
     [active, 'venues ces 30 jours'],
     [report.clients.reduce((n, c) => n + c.upcoming, 0), 'réservations à venir'],
     [report.clients.reduce((n, c) => n + (c.late || 0), 0), 'annulations tardives'],
+    [report.clients.reduce((n, c) => n + (c.cancelled || 0), 0), 'annulées par les clientes'],
   ].map(([n, l]) => `<div class="stat"><strong>${n}</strong><span>${l}</span></div>`).join('');
 
   const date = (t) => (t ? fmt.date.format(new Date(t)) : '—');
   $('#clientTable').innerHTML = report.clients.length
-    ? `<thead><tr><th>Nom</th><th>Téléphone</th><th>E-mail</th><th class="num">Séances</th><th class="num">À venir</th><th>Dernière</th><th class="num">&lt;24h</th></tr></thead>
+    ? `<thead><tr><th>Nom</th><th>Téléphone</th><th>E-mail</th><th class="num">Séances</th><th class="num">À venir</th><th>Dernière</th><th class="num">&lt;24h</th><th class="num" title="Annulations faites par la cliente elle-même">Annulé elle-même</th></tr></thead>
        <tbody>${report.clients.map((c) => `<tr>
          <td>${esc(c.name)}</td>
          <td>${c.phone ? `<a href="${esc(telLink(c.phone))}">${esc(c.phone)}</a> <a class="wa-mini" href="${esc(waLink(c.phone))}" target="_blank" rel="noopener" aria-label="WhatsApp">${ic('whatsapp')}</a>` : '<span class="muted">—</span>'}</td>
          <td><a href="mailto:${esc(c.email)}">${esc(c.email)}</a></td>
          <td class="num">${c.total}</td><td class="num">${c.upcoming}</td><td>${date(c.last)}</td>
          <td class="num">${c.late ? `<span class="flag" style="padding:2px 8px">${c.late}</span>` : '—'}</td>
+         <td class="num">${c.cancelled ? `<button class="linkish" data-cancels="${esc(c.email)}">${c.cancelled}</button>` : '—'}</td>
        </tr>`).join('')}</tbody>`
     : '<tbody><tr><td class="muted">Pas encore de réservations.</td></tr></tbody>';
 }
+
+// Clic sur le nombre d'annulations : ouvre l'historique filtré sur cette cliente.
+$('#clientTable').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-cancels]');
+  if (!b) return;
+  logClass = null;
+  $('#logFilter').q.value = b.dataset.cancels;
+  $('#logFilter').type.value = 'annulations_clientes';
+  showTab('historique');
+});
 
 $('#csv').addEventListener('click', () => {
   if (!report) return;
   const cell = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
   const iso = (t) => (t ? ymd(new Date(t)) : '');
-  const lines = [['Nom', 'Téléphone', 'E-mail', 'Séances', 'À venir', 'Dernière venue', 'Annulations tardives'],
-    ...report.clients.map((c) => [c.name, c.phone || '', c.email, c.total, c.upcoming, iso(c.last), c.late || 0])];
+  const lines = [['Nom', 'Téléphone', 'E-mail', 'Séances', 'À venir', 'Dernière venue', 'Annulations tardives', 'Annulées par elle-même'],
+    ...report.clients.map((c) => [c.name, c.phone || '', c.email, c.total, c.upcoming, iso(c.last), c.late || 0, c.cancelled || 0])];
   const blob = new Blob(['﻿' + lines.map((l) => l.map(cell).join(';')).join('\n')], { type: 'text/csv' });
   const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `clientes-${ymd(new Date())}.csv` });
   a.click(); URL.revokeObjectURL(a.href);
@@ -689,8 +761,8 @@ $('#pwdForm').addEventListener('submit', async (e) => {
 let logRows = [];
 let logClass = null;  // filtre « Historique de ce cours » : { id, label }
 const LOG_BAD = new Set(['cours_supprime', 'reservation_supprimee_avec_cours', 'reservation_annulee', 'reservation_refusee',
-  'annulation_refusee', 'annulation_tardive', 'email_echec', 'email_non_envoye', 'suppression_bloquee', 'semaine_videe', 'connexion_refusee']);
-const WHO = { cliente: 'Cliente', studio: 'Studio', systeme: 'Automatique', 'supabase (manuel)': 'Supabase (manuel)' };
+  'annulation_refusee', 'annulation_tardive', 'email_echec', 'email_rebond', 'email_plainte', 'email_retarde', 'email_non_envoye', 'suppression_bloquee', 'semaine_videe', 'connexion_refusee']);
+const WHO = { cliente: 'Cliente', studio: 'Studio', systeme: 'Automatique', resend: 'Resend', 'supabase (manuel)': 'Supabase (manuel)' };
 
 async function loadLog(more = false) {
   const f = $('#logFilter');

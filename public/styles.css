@@ -203,6 +203,11 @@ input:focus, select:focus, textarea:focus { outline:2px solid var(--brand); outl
 .flag svg { width:13px; height:13px; }
 .rm { background:none; border:none; color:var(--danger); font-size:13px; font-weight:600; flex:0 0 auto; padding:4px 2px; }
 .person .rm { margin-left:8px; }
+.person-actions { margin-left:auto; display:flex; gap:4px; flex:0 0 auto; }
+.mv { background:none; border:none; color:var(--brand); font-size:13px; font-weight:600; padding:4px 2px; }
+.move-to { background:var(--surface-50); border-radius:var(--radius-md); padding:10px 12px; margin:6px 0 10px; }
+.move-to .btn { margin-top:8px; }
+.linkish { background:none; border:none; padding:0; color:var(--brand); font-weight:700; text-decoration:underline; font-size:inherit; }
 .add-slot { width:100%; border:2px dashed var(--border); background:transparent; border-radius:var(--radius-md); padding:15px; font-size:16px; font-weight:700; color:var(--brand); display:flex; align-items:center; justify-content:center; gap:9px; }
 .add-slot svg { width:20px; height:20px; }
 .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; }

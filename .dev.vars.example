@@ -7,6 +7,8 @@ ADMIN_PASSWORD=choisissez-un-mot-de-passe
 # Sans RESEND_API_KEY + EMAIL_FROM, l'app marche mais n'envoie pas d'e-mail (tracé en logs).
 RESEND_API_KEY=re_votre_cle
 EMAIL_FROM=Pilatelia <reservations@votre-domaine.fr>
+# Secret de signature du webhook Resend (Resend → Webhooks), pour noter les e-mails refusés dans l'Historique.
+RESEND_WEBHOOK_SECRET=whsec_votre_secret
 
 # Coordonnées du studio (affichées côté cliente pour modifier/annuler, et en pied d'e-mail).
 STUDIO_NAME=Pilatelia Studio
