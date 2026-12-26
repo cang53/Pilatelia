@@ -19,6 +19,7 @@ $('#studioIc').innerHTML = ic('edit');
 $('#shareStory').innerHTML = `${ic('share')} Partager la story`;
 $('#saveStory').innerHTML = `${ic('download')} Enregistrer la photo`;
 $('#bgLabel').insertAdjacentHTML('afterbegin', ic('edit'));
+$('#beginnerIc').innerHTML = ic('sprout');
 
 async function adminApi(path, opts = {}) {
   try { return await api(path, { ...opts, headers: { 'x-admin-key': key } }); }
@@ -102,9 +103,10 @@ function renderGrid() {
 function cellSess(s) {
   const n = s.bookings.length;
   const full = n >= s.capacity;
-  return `<button class="cell-sess${full ? ' full' : ''}" data-id="${s.id}">
+  return `<button class="cell-sess${full ? ' full' : ''}${s.beginner ? ' beginner' : ''}" data-id="${s.id}">
     <span class="cs-t">${fmt.time.format(new Date(s.starts_at))}</span>
     <span class="cs-n">${esc(s.title)}</span>
+    ${beginnerTag(s)}
     <span class="cs-c">${n}/${s.capacity}${s.price_cents ? ` · ${euro(s.price_cents)}` : ''}</span>
   </button>`;
 }
@@ -130,6 +132,8 @@ function openSession(id) {
     <h2>${esc(s.title)}</h2>
     <p class="meta">${fmt.day.format(d)} · ${fmt.time.format(d)} · ${s.duration_minutes} min${s.coach ? ` · ${esc(s.coach)}` : ''}${s.price_cents ? ` · ${euro(s.price_cents)}` : ''}</p>
     <div class="session-cap"><span class="scap ${full(s) ? 'few' : ''}">${n}/${s.capacity} inscrite${n > 1 ? 's' : ''}</span></div>
+    <label class="check"><input type="checkbox" data-beginner="${s.id}" ${s.beginner ? 'checked' : ''} />
+      <span>${ic('sprout')} Cours débutant<small>Les clientes le verront en doré.</small></span></label>
     <div class="att">${people}</div>
     <form id="addPersonForm" data-class="${s.id}" class="addperson">
       <div class="grid2">
@@ -190,7 +194,7 @@ $('#sessionSheet').addEventListener('click', async (e) => {
     const choices = moveChoices(from, b?.guest_email);
     person.insertAdjacentHTML('afterend', choices.length
       ? `<div class="move-to"><label>Déplacer ${esc(mv.dataset.name)} vers
-          <select>${choices.map((s) => { const d = new Date(s.starts_at); return `<option value="${s.id}">${esc(fmt.day.format(d))} ${fmt.time.format(d)} · ${esc(s.title)} (${s.bookings.length}/${s.capacity})</option>`; }).join('')}</select></label>
+          <select>${choices.map((s) => { const d = new Date(s.starts_at); return `<option value="${s.id}">${esc(fmt.day.format(d))} ${fmt.time.format(d)} · ${esc(s.title)}${s.beginner ? ' · Débutant' : ''} (${s.bookings.length}/${s.capacity})</option>`; }).join('')}</select></label>
           <button class="btn btn-primary btn-block" data-move-go="${mv.dataset.moveBooking}">Déplacer · elle recevra un e-mail</button></div>`
       : '<div class="move-to muted small">Aucun autre cours à venir avec de la place cette semaine.</div>');
     return;
@@ -235,6 +239,23 @@ $('#sessionSheet').addEventListener('click', async (e) => {
       if (current) openSession(current); else $('#sessionSheet').close();
     }
   } catch (err) { toast(err.message); }
+});
+
+// Marquer / démarquer un cours « débutant » : enregistré aussitôt, aucun e-mail aux inscrites.
+// Le détail n'est pas redessiné, pour ne pas effacer une saisie en cours.
+$('#sessionSheet').addEventListener('change', async (e) => {
+  const box = e.target.closest('[data-beginner]');
+  if (!box) return;
+  const beginner = box.checked;
+  box.disabled = true;
+  try {
+    await adminApi('/api/admin/slots', { method: 'PATCH', body: JSON.stringify({ id: box.dataset.beginner, beginner }) });
+    const s = agendaSlots.find((x) => x.id === box.dataset.beginner);
+    if (s) s.beginner = beginner;
+    renderGrid();
+    toast(beginner ? 'C\'est maintenant un cours débutant' : 'Ce n\'est plus un cours débutant');
+  } catch (err) { box.checked = !beginner; toast(err.message); }
+  finally { box.disabled = false; }
 });
 
 // Déplacer / modifier un cours depuis son détail.
@@ -301,6 +322,7 @@ $('#addBtn').addEventListener('click', () => {
   f.date.min = today;                       // pas de passé, mais AUCUNE limite haute
   f.date.value = ymd(week) > today ? ymd(week) : today;
   f.until.min = f.date.value;
+  f.beginner.checked = false;               // ne pas reprendre le choix du cours précédent
   $('#addError').textContent = '';
   if (services.length) { fillServiceSelect(); $('#svcSelect').closest('label').hidden = false; }
   else $('#svcSelect').closest('label').hidden = true;
@@ -319,7 +341,7 @@ $('#add').addEventListener('submit', async (e) => {
     duration_minutes: Number(f.duration_minutes.value),
     capacity: Number(f.capacity.value),
     price_cents: Math.round(Number(f.price.value || 0) * 100),
-    title: f.title.value, coach: f.coach.value,
+    title: f.title.value, coach: f.coach.value, beginner: f.beginner.checked,
   };
   const rows = [];
   for (let d = first; d <= until && rows.length < 100; d = addDays(d, 7)) rows.push({ ...base, starts_at: d.toISOString() });
@@ -341,7 +363,7 @@ $('#copyBtn').addEventListener('click', async () => {
     if (agendaSlots.length && !confirm('Cette semaine a déjà des cours. Ajouter aussi ceux de la semaine précédente ?')) return;
     await adminApi('/api/admin/slots', { method: 'POST', body: JSON.stringify(upcoming.map((s) => ({
       starts_at: addDays(new Date(s.starts_at), 7).toISOString(),
-      duration_minutes: s.duration_minutes, capacity: s.capacity, title: s.title, coach: s.coach, price_cents: s.price_cents,
+      duration_minutes: s.duration_minutes, capacity: s.capacity, title: s.title, coach: s.coach, price_cents: s.price_cents, beginner: s.beginner === true,
     }))) });
     toast(upcoming.length > 1 ? `${upcoming.length} cours copiés` : '1 cours copié');
     loadAgenda();

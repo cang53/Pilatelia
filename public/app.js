@@ -108,10 +108,10 @@ function slotCard(s, isBooked) {
   else if (left <= 2) pill = `<span class="pill few">Plus que ${plural(left, 'place')}</span>`;
   else pill = `<span class="pill free">${plural(left, 'place')}</span>`;
   const disabled = !isBooked && left <= 0; // une séance déjà réservée reste cliquable (→ modifier)
-  return `<div class="card slot ${isBooked ? 'booked-card' : (left <= 0 ? 'full-card' : '')}">
+  return `<div class="card slot ${isBooked ? 'booked-card' : (left <= 0 ? 'full-card' : '')}${s.beginner ? ' beginner' : ''}">
     <div class="time"><div class="h">${fmt.time.format(start)}</div><div class="d">${s.duration_minutes} min</div></div>
     <div class="body">
-      <div class="name">${esc(s.title)}</div>
+      <div class="name">${esc(s.title)} ${beginnerTag(s)}</div>
       ${s.coach ? `<div class="coach">avec ${esc(s.coach)}</div>` : ''}
       <div class="foot">${pill}${s.price_cents ? `<span class="price">${euro(s.price_cents)}</span>` : ''}</div>
     </div>
@@ -136,7 +136,7 @@ $('#slots').addEventListener('click', (e) => {
 });
 
 function openSheet() {
-  $('#sheetTitle').textContent = chosen.title;
+  $('#sheetTitle').innerHTML = `${esc(chosen.title)} ${beginnerTag(chosen)}`;
   $('#sheetMeta').textContent = describe(chosen);
   $('#formError').textContent = '';
   $('#bookStep').hidden = false;
