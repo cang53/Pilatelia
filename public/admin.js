@@ -501,6 +501,7 @@ const STORY = {
   wallTop: '#97a37c', wallBottom: '#7e8a64', wave: '#b5a189', waveLine: '#e9dcc6',
   archFill: 'rgba(176,152,124,.86)', archFill2: 'rgba(150,126,100,.9)', glow: '#ffd24a',
   mirror: 'rgba(214,180,110,.55)', floorTop: '#b8916a', floorBottom: '#8f6c4b', text: '#fffaf1', line: 'rgba(255,250,241,.85)',
+  beginner: '#f7dc97', beginnerText: '#583c26',
 };
 const DAY_NAMES = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
 const ddmm = (d) => `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
@@ -560,6 +561,17 @@ function storyIcon(g, name, x, y, size) {
     g.stroke(new Path2D('M3.2 20.8 4.6 16A9.3 9.3 0 1 1 8 19.5z'));
     g.fill(new Path2D('M8.6 7.4c.4-.4 1-.4 1.3 0l1.1 1.9c.2.4.1.8-.2 1.1l-.6.6c.6 1.3 1.6 2.3 2.9 2.9l.6-.6c.3-.3.7-.4 1.1-.2l1.9 1.1c.4.3.4.9 0 1.3l-.7.8c-.6.6-1.5.8-2.3.5-2.7-1-4.8-3.1-5.8-5.8-.3-.8-.1-1.7.5-2.3z'));
   }
+  g.restore();
+}
+
+// Texte centré sur une pastille dorée (cours débutant) ; `base` = ligne de base du texte.
+function storyPill(g, text, cx, base, size, h, pad) {
+  const w = g.measureText(text).width + pad * 2;
+  g.save();
+  g.fillStyle = STORY.beginner;
+  g.beginPath(); g.roundRect(cx - w / 2, base - size * 0.35 - h / 2, w, h, h / 2); g.fill();
+  g.shadowColor = 'transparent';
+  g.fillStyle = STORY.beginnerText; g.fillText(text, cx, base);
   g.restore();
 }
 
@@ -636,12 +648,13 @@ async function drawStory() {
   const days = byDay(agendaSlots);
   const cols = DAY_NAMES.map((name, i) => {
     const d = addDays(week, i);
-    const items = (days.get(ymd(d)) || []).map((s) => new Date(s.starts_at)).sort((a, b) => a - b);
-    return { name, date: ddmm(d), lines: items.length ? items.map(storyTime) : ['Day', 'OFF'], off: !items.length };
+    const items = (days.get(ymd(d)) || []).map((s) => ({ at: new Date(s.starts_at), beginner: s.beginner === true })).sort((a, b) => a.at - b.at);
+    return { name, date: ddmm(d), lines: items.length ? items.map((s) => storyTime(s.at)) : ['Day', 'OFF'], beginner: items.map((s) => s.beginner), off: !items.length };
   });
+  const hasBeginner = cols.some((c) => c.beginner.includes(true));
   const rows = [cols.slice(0, 4), cols.slice(4)];
   const left = 170, right = 910, innerW = right - left;
-  const headH = 128, rowGap = 64, top = 600, bottom = floorY - 50;
+  const headH = 128, rowGap = 64, top = 600, bottom = floorY - (hasBeginner ? 125 : 50); // place pour la légende
   const counts = rows.map((r) => Math.max(...r.map((c) => c.lines.length)));
   const lineH = Math.min(86, (bottom - top - headH * 2 - rowGap) / (counts[0] + counts[1]));
 
@@ -661,7 +674,11 @@ async function drawStory() {
       g.fillText(c.name, cx, y + headSize);
       g.fillText(c.date, cx, y + headSize * 2 + 8);
       g.font = `600 ${timeSize}px Fredoka`;
-      c.lines.forEach((t, li) => g.fillText(t, cx, y + headH + li * lineH + timeSize * 0.85));
+      c.lines.forEach((t, li) => {
+        const base = y + headH + li * lineH + timeSize * 0.85;
+        if (c.beginner[li]) storyPill(g, t, cx, base, timeSize, Math.min(lineH - 6, timeSize * 1.2), 14);
+        else g.fillText(t, cx, base);
+      });
       if (ci > 0) { // séparateur vertical entre colonnes
         g.save(); g.shadowBlur = 0; g.shadowOffsetY = 0; g.fillStyle = STORY.line;
         g.fillRect(Math.round(left + cw * ci) - 1.5, y + headH - 12, 3, rowEnd - (y + headH) + 4);
@@ -670,6 +687,13 @@ async function drawStory() {
     });
     y = rowEnd + rowGap;
   });
+
+  // Légende des cours débutants (seulement s'il y en a cette semaine)
+  if (hasBeginner) {
+    g.textAlign = 'center';
+    g.font = '700 36px Quicksand';
+    storyPill(g, 'Cours débutant', W / 2, floorY - 48, 36, 56, 26);
+  }
 
   // Pied : adresse, Instagram, WhatsApp
   const st = storyStudio || {};
