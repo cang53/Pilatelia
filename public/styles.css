@@ -4,6 +4,7 @@
   --border:#e1d4bf; --ink:#3a2e22; --ink-muted:#7b6b56; --ink-faint:#a69579;
   --brand:#6e4d32; --brand-strong:#583c26; --brand-tint:#ebdfcd; --on-brand:#fdf7ec;
   --sage:#788e68; --sage-strong:#5f7351; --sage-tint:#e6ecd9; --gold:#b38a42;
+  --beginner:#76500f; --beginner-tint:#f7e7c1;
   --success:#5c7a4e; --success-tint:#e5ecd9; --warning:#9a6a24;
   --danger:#ab5339; --danger-tint:#f4e1d7; --overlay:rgba(58,46,34,.46);
   --shadow-sm:0 1px 2px rgba(58,46,34,.07);
@@ -340,6 +341,18 @@ td.num, th.num { text-align:right; }
   /* La grille d'agenda tient alors sans défilement horizontal. */
   .timetable { min-width:100%; }
 }
+
+/* Cours débutant : mis en avant côté clientes et dans l'agenda du studio */
+.tag-beginner { display:inline-flex; align-items:center; gap:4px; align-self:flex-start; font-family:var(--sans); font-size:11px; font-weight:700; line-height:1.4;
+  padding:3px 9px; border-radius:var(--radius-pill); background:var(--beginner-tint); color:var(--beginner); white-space:nowrap; vertical-align:middle; }
+.tag-beginner svg { width:13px; height:13px; }
+.slot.beginner { border-color:var(--gold); box-shadow:inset 4px 0 0 var(--gold), var(--shadow-sm); }
+.cell-sess.beginner { background:var(--beginner-tint); box-shadow:inset 0 0 0 1.5px var(--gold); }
+.cell-sess .tag-beginner { padding:0; background:none; }
+label.check { display:flex; align-items:center; gap:12px; margin:12px 0; padding:12px 14px; cursor:pointer;
+  background:var(--beginner-tint); border-radius:var(--radius-md); color:var(--beginner); font-size:15px; }
+label.check input { width:22px; height:22px; flex:0 0 auto; margin:0; padding:0; accent-color:var(--beginner); }
+label.check small { display:block; font-weight:500; font-size:13px; }
 
 [hidden] { display:none !important; }
 

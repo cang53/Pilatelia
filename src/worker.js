@@ -362,7 +362,8 @@ async function config(env) {
 async function publicSlots(url, env) {
   const { from, to } = range(url);
   const start = new Date(Math.max(from, Date.now())).toISOString();
-  const rows = await db(env, `classes?select=id,title,coach,starts_at,duration_minutes,capacity,price_cents,bookings(count)`
+  // `*` plutôt qu'une liste : le site reste en ligne même si la dernière migration n'est pas encore passée.
+  const rows = await db(env, `classes?select=*,bookings(count)`
     + `&starts_at=gte.${encodeURIComponent(start)}&starts_at=lt.${encodeURIComponent(to.toISOString())}&order=starts_at`);
   return json(rows.map(({ bookings, ...slot }) => ({ ...slot, booked: bookings[0]?.count ?? 0 })));
 }
@@ -493,6 +494,7 @@ async function createSlots(request, env) {
       starts_at: starts.toISOString(), duration_minutes: duration, capacity, price_cents: price,
       title: String(s.title || 'Pilates').trim().slice(0, 80) || 'Pilates',
       coach: String(s.coach || '').trim().slice(0, 80) || null,
+      beginner: s.beginner === true,
     };
   });
   return json(await db(env, 'classes', { method: 'POST', body: JSON.stringify(rows) }), 201);
@@ -547,6 +549,10 @@ async function updateSlot(request, env, ctx) {
     if (!Number.isInteger(c) || c < 1 || c > 100) throw new HttpError(400, 'Nombre de places invalide.');
     if (c < slot.bookings.length) throw new HttpError(400, `Déjà ${slot.bookings.length} inscrites : impossible de descendre à ${c} places.`);
     patch.capacity = c;
+  }
+  if (b.beginner !== undefined) {
+    if (typeof b.beginner !== 'boolean') throw new HttpError(400, 'Valeur « débutant » invalide.');
+    patch.beginner = b.beginner;
   }
   if (!Object.keys(patch).length) return json({ ok: true });
   const moved = patch.starts_at && new Date(patch.starts_at).getTime() !== new Date(slot.starts_at).getTime();
